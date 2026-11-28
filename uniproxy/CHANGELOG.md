@@ -38,9 +38,12 @@
 - logs and config editor fill the viewport; settings use an auto-fit multi-column
   grid and checkboxes are normalized to 16px so they no longer dominate rows.
 - account creation gets random username/password buttons and a one-time
-  password result with copy/dismiss; the password field is cleared after add,
-  uses proper password/new-password semantics and a show/hide toggle; password
-  changes use a modal with random/manual input and no longer silently promote a
+  password result with copy/dismiss; the password field is cleared after add.
+  The account secret field is deliberately `type=text` with CSS masking rather
+  than `type=password`, because Chrome runs its breached-password check on every
+  password field at form submission and would show a false leak warning when
+  saving a generated panel password; the login form keeps normal password
+  semantics. Password changes use a modal and no longer silently promote a
   viewer account to administrator.
 - inbounds get row action menus (export links/config, clone, clear clients,
   delete), an enable/disable switch, client counts and a richer client panel

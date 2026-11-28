@@ -62,6 +62,7 @@ u-ui **不接管内核**：它只改 `config.json`，再由 `apply` 下发并 `s
 - 登录页使用同一套深色渐变、语言/主题切换、动态光斑和字体。
 - 响应式：≤1200px 统计卡片两列，≤1024px 侧栏改为抽屉，≤700px 单列、表格横向滚动、表单整行；手机/平板可用。
 - 入站 / 设置 / 日志 / 节点页按 3x-ui 收紧表格行高与表单布局，主按钮放左上，去掉重复页面标题和多余字段说明。
+- 日志和 config.json 页面占满可视高度；设置项使用自适应多列网格，短字段并排显示；所有复选框统一为 16px。
 - 入站新增/编辑改为弹窗：协议切换会联动可用的传输、安全、路径/gRPC/xhttp、SNI、Reality 和 flow 字段；创建时可填写首个客户端 UUID（或 Trojan 密码），支持随机生成，取消/关闭不会保存。
 - sing-box 内核的入站参考 s-ui 表单：额外提供 TCP Fast Open / TCP Multi Path / UDP Fragment / UDP 超时 / detour / TCP keepalive 监听选项；Shadowsocks 的加密方法与密码；Hysteria2 的上/下行带宽、obfs；TUIC 的拥塞控制、Zero-RTT、auth_timeout、heartbeat。
 - 新增 Snell、ShadowTLS、AnyTLS、Naive、Hysteria、TUN、Cloudflared、Direct 协议：表单按协议显示版本/PSK/握手/用户凭据/TUN/Token 等字段，sing-box 生成器和订阅输出同步支持。

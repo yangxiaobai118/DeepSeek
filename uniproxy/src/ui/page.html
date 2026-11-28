@@ -334,6 +334,30 @@ aside.sidebar:hover .side-foot{font-size:11px;padding:10px 12px;text-align:left}
 @media(max-width:1024px){.side-pin{display:none}.side-foot{font-size:11px;padding:10px 12px;text-align:left}}
 .brand-text{max-width:126px}
 @media(max-width:1024px){body.sidebar-pinned aside.sidebar{width:240px;flex-basis:240px}}
+
+/* ---- full-height logs/config + compact settings + checkbox sizing ---- */
+#tab-logs,#tab-config{height:calc(100vh - 118px);min-height:460px}
+#tab-logs>.card,#tab-config>.card{height:100%;display:flex;flex-direction:column;padding:16px;box-sizing:border-box}
+#tab-logs .page-toolbar{flex:0 0 auto}
+#tab-logs .log-pre{flex:1 1 auto;height:auto!important;min-height:0!important;margin:8px 0 0}
+#tab-config .card h2{flex:0 0 auto}
+#tab-config textarea{flex:1 1 auto;height:auto;min-height:260px;width:100%;resize:none;margin-top:8px;font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.45}
+#tab-config .row{flex:0 0 auto}
+.settings-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 26px;border-top:0}
+.sf-row{display:flex;flex-direction:column;gap:5px;padding:9px 0;border-bottom:1px solid var(--border);min-width:0}
+.sf-row label{margin:0;font-size:12px;color:var(--muted);font-weight:500}
+.sf-row input,.sf-row select{height:32px;width:100%}
+input[type=checkbox]{width:16px!important;height:16px!important;min-width:16px!important;min-height:16px!important;padding:0!important;margin:0;flex:0 0 16px;accent-color:#4f8cff;vertical-align:middle;box-shadow:none!important}
+.row label:has(> input[type=checkbox]){display:flex;flex-direction:row;align-items:center;gap:8px;min-width:auto;flex:0 0 auto}
+.row label:has(> input[type=checkbox]) span{font-size:12px}
+@media(max-width:1024px){#tab-logs,#tab-config{height:calc(100vh - 108px)}}
+@media(max-width:700px){
+  #tab-logs,#tab-config{height:auto;min-height:0}
+  #tab-logs>.card,#tab-config>.card{height:auto}
+  #tab-logs .log-pre{height:60vh!important;min-height:300px!important}
+  #tab-config textarea{height:50vh;min-height:300px}
+  .settings-list{grid-template-columns:1fr}
+}
 </style></head><body>
 <aside class="sidebar" id="sidebar">
   <div class="brand"><div class="logo">U</div><div class="brand-text"><strong>U-UI</strong><span>uniproxy panel</span></div><button class="side-pin" id="sidePin" title="固定侧栏">📌</button><button class="side-close" id="sideClose" title="关闭菜单">×</button></div>
@@ -486,8 +510,8 @@ aside.sidebar:hover .side-foot{font-size:11px;padding:10px 12px;text-align:left}
   <label>校验方式<select id="c_challenge"><option value="http-01">http-01（webroot）</option><option value="standalone">standalone（占 80）</option><option value="dns-01">dns-01（手动）</option></select></label>
   <label>邮箱<input id="c_email" placeholder="admin@example.com"></label>
   <label>域名（逗号分隔）<input id="c_domains" size="40" placeholder="example.com,*.example.com"></label>
-  <label>webroot<input id="c_webroot" value="/var/www/html"></label>
-  <label><span>staging</span><input id="c_staging" type="checkbox"></label>
+  <label>网站根目录<input id="c_webroot" value="/var/www/html"></label>
+  <label><span>预发布（staging）</span><input id="c_staging" type="checkbox"></label>
   </div>
   <div class="row" style="margin-top:12px">
   <button class="act" id="saveCerts">保存申请配置</button>
@@ -1145,6 +1169,7 @@ Object.assign(EN_TEXT, {
   "指纹": "Fingerprint", "绑定已有用户": "Bind existing user",
   "不绑定 / 新建客户端": "No binding / new client"
 });
+Object.assign(EN_TEXT, { "预发布（staging）":"Staging", "网站根目录":"Webroot" });
 function tr(key) { return (I18N[lang] && I18N[lang][key]) || key; }
 function fmtBytes(n) {
   if (!n) return '0 B';
@@ -2224,6 +2249,8 @@ async function loadLogs() {
 }
 
 document.getElementById('loadLogsBtn').onclick = loadLogs;
+document.getElementById('logUnit').onchange = loadLogs;
+document.getElementById('logLines').onchange = loadLogs;
 let logTimer = null;
 function syncLogAuto() {
   const on = document.getElementById('logAuto').checked;

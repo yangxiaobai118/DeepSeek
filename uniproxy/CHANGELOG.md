@@ -35,6 +35,8 @@
 - inbounds can bind an existing user so the user's UUID/password is reused
   instead of creating a separate first client; technical form labels are
   localized in the Chinese UI.
+- logs and config editor fill the viewport; settings use an auto-fit multi-column
+  grid and checkboxes are normalized to 16px so they no longer dominate rows.
 
 ## 0.4.6
 

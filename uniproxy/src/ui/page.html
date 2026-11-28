@@ -532,12 +532,22 @@ input[type=checkbox]{width:16px!important;height:16px!important;min-width:16px!i
 </section>
 <section id="tab-accounts">
   <div class="card"><h2>面板账号（管理员可增删改；其他账号建议只给只读）</h2><div id="accountTable"></div>
-  <div class="row" style="margin-top:12px">
-  <label>用户名<input id="a_user" size="14" placeholder="3-32 位"></label>
-  <label>密码<input id="a_pass" type="password" size="14" placeholder="留空=随机"></label>
-  <label>角色<select id="a_role"><option value="viewer">只读</option><option value="admin">管理员</option></select></label>
+  <div class="page-toolbar" style="margin-top:12px;align-items:flex-end">
+  <label class="inline">用户名<div class="input-with-btn"><input id="a_user" placeholder="3-32 位"><button type="button" id="randAccountName">随机</button></div></label>
+  <label class="inline">密码<div class="input-with-btn"><input id="a_pass" type="text" autocomplete="new-password" spellcheck="false"><button type="button" id="randAccountPass">随机</button></div></label>
+  <label class="inline">角色<select id="a_role"><option value="viewer">只读</option><option value="admin">管理员</option></select></label>
   <button class="act" id="addAccount">添加账号</button><span id="accMsg" class="muted"></span></div></div>
 </section>
+<div class="modal-backdrop" id="accountModal" onclick="if(event.target===this)closeAccountModal()">
+  <div class="inbound-box" style="max-width:520px">
+    <div class="inbound-head"><strong id="accountModalTitle">修改密码</strong><button type="button" class="modal-close" onclick="closeAccountModal()">×</button></div>
+    <div class="inbound-body">
+      <div class="form-grid"><label>新密码<div class="input-with-btn"><input id="accountNewPass" type="text" autocomplete="new-password" spellcheck="false"><button type="button" id="randAccountNewPass">随机</button></div></label></div>
+      <div id="accountPassMsg" class="muted" style="margin-top:10px;font-size:12px"></div>
+    </div>
+    <div class="modal-footer"><button type="button" class="ghost" onclick="closeAccountModal()">取消</button><button type="button" class="act" id="saveAccountPass">保存</button></div>
+  </div>
+</div>
 <section id="tab-audit">
   <div class="card"><h2>审计日志（最近 200 条）</h2><div id="auditTable"></div></div>
 </section>
@@ -1170,6 +1180,7 @@ Object.assign(EN_TEXT, {
   "不绑定 / 新建客户端": "No binding / new client"
 });
 Object.assign(EN_TEXT, { "预发布（staging）":"Staging", "网站根目录":"Webroot" });
+Object.assign(EN_TEXT, { "新密码":"New password", "请输入新密码，或点击随机生成":"Enter a new password or click Random" });
 function tr(key) { return (I18N[lang] && I18N[lang][key]) || key; }
 function fmtBytes(n) {
   if (!n) return '0 B';
@@ -1454,7 +1465,7 @@ document.addEventListener('keydown', function (e) {
     e.preventDefault();
     openCmd();
   }
-  if (e.key === 'Escape') { closeCmd(); cancelInbound(); cancelEdit(); }
+  if (e.key === 'Escape') { closeCmd(); cancelInbound(); cancelEdit(); closeAccountModal(); }
 });
 
 function renderDashboardBar() {
@@ -2661,6 +2672,66 @@ async function loadAccounts() {
   });
 }
 
+function randomAccountName() {
+  const chars = 'abcdefghijkmnopqrstuvwxyz23456789';
+  let out = 'u';
+  try {
+    const b = new Uint8Array(10);
+    crypto.getRandomValues(b);
+    for (let i = 0; i < b.length; i++) out += chars[b[i] % chars.length];
+  } catch (e) { out += String(Date.now()).slice(-10); }
+  return out;
+}
+function randomAccountPassword() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#%';
+  let out = '';
+  try {
+    const b = new Uint8Array(18);
+    crypto.getRandomValues(b);
+    for (let i = 0; i < b.length; i++) out += chars[b[i] % chars.length];
+  } catch (e) { out = String(Date.now()) + Math.random().toString(36).slice(2); }
+  return out;
+}
+let accountPassUser = '';
+function openAccountPass(username) {
+  accountPassUser = username;
+  const modal = document.getElementById('accountModal');
+  document.getElementById('accountModalTitle').textContent = (lang === 'en' ? 'Change password: ' : '修改密码：') + username;
+  document.getElementById('accountNewPass').value = '';
+  document.getElementById('accountPassMsg').textContent = '';
+  modal.classList.add('on');
+  setTimeout(function () { document.getElementById('accountNewPass').focus(); }, 30);
+}
+function closeAccountModal() {
+  const m = document.getElementById('accountModal');
+  if (m) m.classList.remove('on');
+  accountPassUser = '';
+}
+async function saveAccountPass() {
+  const input = document.getElementById('accountNewPass');
+  const msg = document.getElementById('accountPassMsg');
+  const pw = input.value.trim();
+  if (!pw) { msg.textContent = '请输入新密码，或点击随机生成'; msg.className = 'err'; return; }
+  if (!accountPassUser) return;
+  const r = await api('PUT', '/api/accounts/' + encodeURIComponent(accountPassUser), { password: pw });
+  if (r.status === 200) {
+    msg.textContent = (lang === 'en' ? 'Password updated: ' : '密码已更新：') + pw;
+    msg.className = 'ok';
+    await loadAccounts();
+  } else {
+    msg.textContent = r.data.error || '失败';
+    msg.className = 'err';
+  }
+}
+const randAccountName = document.getElementById('randAccountName');
+if (randAccountName) randAccountName.onclick = function () { document.getElementById('a_user').value = randomAccountName(); };
+const randAccountPass = document.getElementById('randAccountPass');
+if (randAccountPass) randAccountPass.onclick = function () { document.getElementById('a_pass').value = randomAccountPassword(); };
+const randAccountNewPass = document.getElementById('randAccountNewPass');
+if (randAccountNewPass) randAccountNewPass.onclick = function () { document.getElementById('accountNewPass').value = randomAccountPassword(); };
+const saveAccountPassBtn = document.getElementById('saveAccountPass');
+if (saveAccountPassBtn) saveAccountPassBtn.onclick = saveAccountPass;
+
 async function accountAct(username, action) {
   const msg = document.getElementById('accMsg');
   if (action === 'del') {
@@ -2670,24 +2741,29 @@ async function accountAct(username, action) {
     else { msg.textContent = r.data.error || '失败'; msg.className = 'err'; }
     return;
   }
-  const pw = prompt('给 ' + username + ' 设置新密码（留空 = 随机）');
-  if (pw === null) return;
-  const r = await api('PUT', '/api/accounts/' + encodeURIComponent(username), pw ? { password: pw } : {});
-  msg.textContent = r.status === 200 ? '已更新' : (r.data.error || '失败');
-  msg.className = r.status === 200 ? 'ok' : 'err';
-  await loadAccounts();
+  openAccountPass(username);
 }
 
 document.getElementById('addAccount').onclick = async function () {
   const msg = document.getElementById('accMsg');
+  const userEl = document.getElementById('a_user');
+  const passEl = document.getElementById('a_pass');
+  if (!userEl.value.trim()) userEl.value = randomAccountName();
+  if (!passEl.value.trim()) passEl.value = randomAccountPassword();
   const r = await api('POST', '/api/accounts', {
-    username: document.getElementById('a_user').value,
-    password: document.getElementById('a_pass').value,
+    username: userEl.value,
+    password: passEl.value,
     role: document.getElementById('a_role').value,
   });
-  msg.textContent = r.status === 200 ? '已添加' : (r.data.error || '失败');
-  msg.className = r.status === 200 ? 'ok' : 'err';
-  if (r.status === 200) { document.getElementById('a_user').value = ''; document.getElementById('a_pass').value = ''; await loadAccounts(); }
+  if (r.status === 200) {
+    msg.textContent = (lang === 'en' ? 'Account added. Password: ' : '账号已添加。密码：') + passEl.value;
+    msg.className = 'ok';
+    userEl.value = '';
+    await loadAccounts();
+  } else {
+    msg.textContent = r.data.error || '失败';
+    msg.className = 'err';
+  }
 };
 
 const themeToggleBtn = document.getElementById('themeToggle');

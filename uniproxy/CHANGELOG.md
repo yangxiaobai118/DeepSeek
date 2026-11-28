@@ -37,6 +37,9 @@
   localized in the Chinese UI.
 - logs and config editor fill the viewport; settings use an auto-fit multi-column
   grid and checkboxes are normalized to 16px so they no longer dominate rows.
+- account creation gets random username/password buttons and keeps the generated
+  password visible; password changes use a modal with random/manual input and
+  no longer silently promote a viewer account to administrator.
 
 ## 0.4.6
 

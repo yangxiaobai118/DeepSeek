@@ -1206,6 +1206,11 @@ test('u-ui: accounts can be added, updated and deleted', async function () {
     const viewer = await fetch(inst.url + '/api/accounts', { method: 'POST', headers: headers, body: JSON.stringify({ username: 'look', password: 'p2', role: 'viewer' }) });
     assert.equal(viewer.status, 200);
     assert.equal(JSON.parse(fs.readFileSync(ctx.cfgPath, 'utf8')).ui.users.length, 2);
+    const changed = await fetch(inst.url + '/api/accounts/look', { method: 'PUT', headers: headers, body: JSON.stringify({ password: 'p3' }) });
+    assert.equal(changed.status, 200);
+    const afterPass = JSON.parse(fs.readFileSync(ctx.cfgPath, 'utf8')).ui.users.find(function (u) { return u.username === 'look'; });
+    assert.equal(afterPass.role, 'viewer');
+    assert.ok(verifyPassword('p3', afterPass.hash));
     const removed = await fetch(inst.url + '/api/accounts/look', { method: 'DELETE', headers: headers });
     assert.equal(removed.status, 200);
   } finally {

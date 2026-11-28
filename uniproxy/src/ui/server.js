@@ -1096,22 +1096,24 @@ function saveAccount(req, res, cfgPath, method, pathName) {
     const users = raw.ui.users;
     const username = String(pathName || body.username || '').trim();
     if (!USERNAME_RE.test(username)) return json(res, 400, { error: 'username must be 3-32 chars of A-Z a-z 0-9 _ -' });
-    const role = body.role === 'viewer' ? 'viewer' : 'admin';
+    const requestedRole = body.role === 'viewer' ? 'viewer' : (body.role === 'admin' ? 'admin' : null);
     const idx = users.findIndex(function (u) { return String(u.username) === username; });
+    let finalRole = requestedRole || 'admin';
     if (method === 'POST') {
       if (idx >= 0) return json(res, 400, { error: 'username already exists' });
       if (!body.password) return json(res, 400, { error: 'password is required' });
-      users.push({ username: username, role: role, hash: hashPassword(String(body.password)), addedAt: new Date().toISOString() });
+      users.push({ username: username, role: finalRole, hash: hashPassword(String(body.password)), addedAt: new Date().toISOString() });
     } else {
       if (idx < 0) return json(res, 404, { error: 'account not found' });
+      finalRole = requestedRole || users[idx].role;
       const admins = users.filter(function (u) { return u.role !== 'viewer'; });
-      if (users[idx].role !== 'viewer' && role === 'viewer' && admins.length <= 1) {
+      if (users[idx].role !== 'viewer' && finalRole === 'viewer' && admins.length <= 1) {
         return json(res, 400, { error: 'cannot demote the last admin' });
       }
-      users[idx].role = role;
+      users[idx].role = finalRole;
       if (body.password) users[idx].hash = hashPassword(String(body.password));
     }
-    record(cfgPath, 'account.' + (method === 'POST' ? 'add' : 'update'), username + ' role=' + role);
+    record(cfgPath, 'account.' + (method === 'POST' ? 'add' : 'update'), username + ' role=' + finalRole);
     saveRaw(cfgPath, raw);
     return json(res, 200, { ok: true, users: accountsPayload(cfgPath).users });
   });

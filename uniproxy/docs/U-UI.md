@@ -87,6 +87,7 @@ u-ui **不接管内核**：它只改 `config.json`，再由 `apply` 下发并 `s
 | GET/POST | `/api/inbounds` | 列出 / 新增入站（`kind` 为 `xray` 或 `singbox`） |
 | PUT/DELETE | `/api/inbounds/:kind/:tag` | 修改（含启用/停用）/ 删除入站 |
 | GET | `/api/inbounds/:kind/:tag/links` | 导出该入站的客户端分享链接 |
+| GET | `/api/inbounds/:kind/:tag/info` | 完整入站 JSON 与客户端链接（详情弹窗） |
 | POST | `/api/inbounds/:kind/:tag/attach` | 把用户绑定到该入站 |
 | POST | `/api/inbounds/:kind/:tag/detach` | 从该入站解绑用户 |
 | DELETE | `/api/inbounds/:kind/:tag/clients` | 删除该入站全部客户端 |

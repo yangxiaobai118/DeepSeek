@@ -56,6 +56,8 @@
 - clients get an enable switch and optional note; disabled clients are omitted
   from Xray/sing-box configs and share links; client rows can be toggled and
   edited in place.
+- inbound info modal shows the full inbound JSON and generated link count, with
+  a copy-JSON action.
 
 ## 0.4.6
 

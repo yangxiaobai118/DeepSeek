@@ -199,6 +199,8 @@ export function startUi(cfgPath, port = 8788, options = {}) {
     if (url.pathname === '/api/inbounds' && req.method === 'POST') return createInbound(req, res, abs);
     const userAttachMatch = url.pathname.match(/^\/api\/inbounds\/([a-z]+)\/([^/]+)\/(attach|detach)$/);
     if (userAttachMatch && req.method === 'POST') return attachUsers(req, res, abs, userAttachMatch[1], decodeURIComponent(userAttachMatch[2]), userAttachMatch[3]);
+    const infoMatch = url.pathname.match(/^\/api\/inbounds\/([a-z]+)\/([^/]+)\/info$/);
+    if (infoMatch && req.method === 'GET') return inboundInfo(res, abs, infoMatch[1], decodeURIComponent(infoMatch[2]));
     const linksMatch = url.pathname.match(/^\/api\/inbounds\/([a-z]+)\/([^/]+)\/links$/);
     if (linksMatch && req.method === 'GET') return inboundLinks(res, abs, linksMatch[1], decodeURIComponent(linksMatch[2]));
     const clientsMatch = url.pathname.match(/^\/api\/inbounds\/([a-z]+)\/([^/]+)\/clients(?:\/(.+))?$/);
@@ -989,6 +991,14 @@ function attachUsers(req, res, cfgPath, kind, tag, action) {
     saveRaw(cfgPath, raw);
     return json(res, 200, { ok: true });
   });
+}
+
+function inboundInfo(res, cfgPath, kind, tag) {
+  const raw = readRaw(cfgPath);
+  const ib = findInboundRaw(raw, kind, tag);
+  if (!ib) return json(res, 404, { error: 'inbound not found' });
+  const records = generateLinkRecords(derive(raw)).filter(function (r) { return r.kind === kind && r.tag === tag && r.uri; });
+  return json(res, 200, { kind: kind, tag: tag, inbound: ib, links: records.map(function (r) { return r.uri; }) });
 }
 
 function inboundLinks(res, cfgPath, kind, tag) {

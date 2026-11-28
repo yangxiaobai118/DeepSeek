@@ -447,6 +447,9 @@ input[type=checkbox]{width:16px!important;height:16px!important;min-width:16px!i
   <div class="modal-backdrop" id="attachUsersModal" onclick="if(event.target===this)closeAttachUsers()">
     <div class="inbound-box" style="max-width:520px"><div class="inbound-head"><strong id="attachUsersTitle">绑定用户</strong><button type="button" class="modal-close" onclick="closeAttachUsers()">×</button></div><div class="inbound-body" id="attachUsersBody"></div><div class="modal-footer"><button type="button" class="ghost" onclick="closeAttachUsers()">取消</button><button type="button" class="act" id="saveAttachUsers">保存</button></div></div>
   </div>
+  <div class="modal-backdrop" id="inboundInfoModal" onclick="if(event.target===this)closeInboundInfo()">
+    <div class="inbound-box" style="max-width:760px"><div class="inbound-head"><strong id="inboundInfoTitle">入站信息</strong><button type="button" class="modal-close" onclick="closeInboundInfo()">×</button></div><div class="inbound-body" id="inboundInfoBody"></div></div>
+  </div>
   <div class="card" id="clientsCard" style="display:none"><h2 id="clientsTitle">客户端</h2><div id="clientsPanel"></div></div>
 </section>
 <section id="tab-users">
@@ -1249,6 +1252,7 @@ Object.assign(EN_TEXT, {
   "上传":"Upload", "下载":"Download", "用户状态":"User status",
   "用量/配额":"Usage / quota", "到期":"Expiry"
 });
+Object.assign(EN_TEXT, { "查看信息":"View info", "入站信息":"Inbound info", "复制 JSON":"Copy JSON" });
 function tr(key) { return (I18N[lang] && I18N[lang][key]) || key; }
 function fmtBytes(n) {
   if (!n) return '0 B';
@@ -1533,7 +1537,7 @@ document.addEventListener('keydown', function (e) {
     e.preventDefault();
     openCmd();
   }
-  if (e.key === 'Escape') { closeCmd(); cancelInbound(); cancelEdit(); closeAccountModal(); closeUserLinks(); closeAttachUsers(); }
+  if (e.key === 'Escape') { closeCmd(); cancelInbound(); cancelEdit(); closeAccountModal(); closeUserLinks(); closeAttachUsers(); closeInboundInfo(); }
 });
 
 function renderDashboardBar() {
@@ -1704,6 +1708,7 @@ function renderInbounds() {
           '<td>' + gb(inboundTraffic[ib.tag] ? inboundTraffic[ib.tag].upload : 0) + '</td><td>' + gb(inboundTraffic[ib.tag] ? inboundTraffic[ib.tag].download : 0) + '</td>' +
           '<td class="row-actions-cell"><details class="row-menu"><summary title="菜单">⋯</summary><div class="row-menu-list">' +
           '<button type="button" data-in-act="links" data-kind="' + h(ib.kind) + '" data-tag="' + h(ib.tag) + '">导出链接</button>' +
+          '<button type="button" data-in-act="info" data-kind="' + h(ib.kind) + '" data-tag="' + h(ib.tag) + '">查看信息</button>' +
           '<button type="button" data-in-act="config" data-kind="' + h(ib.kind) + '" data-tag="' + h(ib.tag) + '">复制入站配置</button>' +
           '<button type="button" data-in-act="edit" data-kind="' + h(ib.kind) + '" data-tag="' + h(ib.tag) + '">编辑</button>' +
           '<button type="button" data-in-act="attach" data-kind="' + h(ib.kind) + '" data-tag="' + h(ib.tag) + '">绑定用户</button>' +
@@ -1725,6 +1730,7 @@ function renderInbounds() {
     b.onclick = function () {
       const kind = b.dataset.kind;
       const tag = b.dataset.tag;
+      if (b.dataset.inAct === 'info') return openInboundInfo(kind, tag);
       if (b.dataset.inAct === 'links') return exportInboundLinks(kind, tag);
       if (b.dataset.inAct === 'config') return copyInboundConfig(kind, tag);
       if (b.dataset.inAct === 'edit') return editInbound(kind, tag);
@@ -1757,6 +1763,22 @@ async function toggleInboundEnabled(kind, tag, enabled) {
   const r = await api('PUT', '/api/inbounds/' + kind + '/' + encodeURIComponent(tag), { enabled: !!enabled });
   if (r.status !== 200) { alert(r.data.error || '更新失败'); await refresh(); return; }
   await refresh();
+}
+function closeInboundInfo() {
+  const m = document.getElementById('inboundInfoModal');
+  if (m) m.classList.remove('on');
+}
+async function openInboundInfo(kind, tag) {
+  const r = await api('GET', '/api/inbounds/' + kind + '/' + encodeURIComponent(tag) + '/info');
+  if (r.status !== 200) { alert(r.data.error || '失败'); return; }
+  const data = r.data;
+  document.getElementById('inboundInfoTitle').textContent = '入站信息：' + tag;
+  document.getElementById('inboundInfoBody').innerHTML =
+    '<div class="muted" style="margin-bottom:8px">' + h(kind) + ' / ' + h(data.inbound.protocol) + ' · ' + (data.links || []).length + ' 条链接</div>' +
+    '<pre style="max-height:52vh;overflow:auto">' + h(JSON.stringify(data.inbound, null, 2)) + '</pre>' +
+    '<div class="row" style="margin-top:10px"><button class="act" id="copyInboundInfo">复制 JSON</button></div>';
+  document.getElementById('copyInboundInfo').onclick = function () { copyText(JSON.stringify(data.inbound, null, 2)); alert('已复制'); };
+  document.getElementById('inboundInfoModal').classList.add('on');
 }
 async function exportInboundLinks(kind, tag) {
   const r = await api('GET', '/api/inbounds/' + kind + '/' + encodeURIComponent(tag) + '/links');

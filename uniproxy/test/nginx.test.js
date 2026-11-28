@@ -52,3 +52,15 @@ test('extra sites are proxied and routed', () => {
   assert.match(conf, /proxy_pass http:\/\/127\.0\.0\.1:3000;/);
   assert.match(conf, /app\.example\.net\s+127\.0\.0\.1:8443;/);
 });
+
+
+test('panel base path redirect never exposes the internal TLS port', () => {
+  const c = makeConfig();
+  c.ui = Object.assign({}, c.ui, { domain: 'www.example.net', basePath: '/manageruui/' });
+  c.nginx.sites = [{ serverName: 'www.example.net', root: '/var/www/html' }];
+  const conf = generateNginx(c);
+  assert.match(conf, /absolute_redirect off;/);
+  assert.match(conf, /port_in_redirect off;/);
+  assert.match(conf, /location = \/manageruui \{ return 301 https:\/\/\$host\/manageruui\/; \}/);
+  assert.doesNotMatch(conf, /:8443\/manageruui/);
+});

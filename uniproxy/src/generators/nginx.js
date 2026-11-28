@@ -139,6 +139,7 @@ export function generateNginx(c) {
   w('    keepalive_timeout 65;');
   w('    server_tokens off;');
   w('    absolute_redirect off;');
+  w('    port_in_redirect off;');
   w('');
   w('    # websocket upgrade: only send "upgrade" when the client asked for it');
   w('    map $http_upgrade $connection_upgrade {');

@@ -43,6 +43,8 @@
 - inbounds get row action menus (export links/config, clone, clear clients,
   delete), an enable/disable switch, client counts and a richer client panel
   with copy-link, copy-credential, edit-credential and delete actions.
+- nginx disables port-in-redirect in addition to absolute-redirect, so
+  `/manageruui` can never redirect to the loopback-only `:8443` origin port.
 
 ## 0.4.6
 

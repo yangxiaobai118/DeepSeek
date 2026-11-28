@@ -22,7 +22,7 @@ export function generateLinkRecords(c, options = {}) {
   for (const kind of ['xray', 'singbox']) {
     const block = c[kind];
     if (!block || block.enabled === false) continue;
-    for (const ib of block.inbounds || []) {
+    for (const ib of (block.inbounds || []).filter((x) => x.enabled !== false)) {
       const port = streamMode ? Number(c.ports.https) : Number(ib.port);
       const clients = inboundClients(ib);
       let chosen = clients;

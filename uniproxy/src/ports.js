@@ -35,10 +35,10 @@ export function collectPorts(c) {
     }
   }
 
-  (c.xray.inbounds || []).forEach((ib, i) =>
+  (c.xray.inbounds || []).filter((ib) => ib.enabled !== false).forEach((ib, i) =>
     add(ib.port, `xray:${ib.tag || i}`, { listen: ib.listen, owner: 'u-ui' }),
   );
-  (c.singbox.inbounds || []).forEach((ib, i) =>
+  (c.singbox.inbounds || []).filter((ib) => ib.enabled !== false).forEach((ib, i) =>
     add(ib.port, `singbox:${ib.tag || i}`, { listen: ib.listen, owner: 'u-ui' }),
   );
 

@@ -189,8 +189,29 @@ test('u-ui: clients, settings, stats and logs endpoints', async function () {
     const listedJson = await listed.json();
     assert.ok(listedJson.clients.some(function (c) { return c.name === 'dave'; }));
 
+    const links = await fetch(base + '/api/inbounds/xray/xray-vless-reality/links', { headers: { cookie: auth.cookie } });
+    assert.equal(links.status, 200);
+    const linksJson = await links.json();
+    assert.ok(Array.isArray(linksJson.links));
+    assert.ok(linksJson.links.every(function (l) { return l.uri && l.uri.indexOf('vless://') === 0; }));
+
+    const updated = await fetch(base + '/api/inbounds/xray/xray-vless-reality/clients/dave', { method: 'PUT', headers: headers, body: JSON.stringify({ credential: '11111111-2222-4333-8444-555555555555' }) });
+    assert.equal(updated.status, 200);
+    raw = JSON.parse(fs.readFileSync(ctx.cfgPath, 'utf8'));
+    const dave = raw.xray.inbounds.find(function (x) { return x.tag === 'xray-vless-reality'; }).clients.find(function (c) { return c.name === 'dave'; });
+    assert.equal(dave.id, '11111111-2222-4333-8444-555555555555');
+
     const removed = await fetch(base + '/api/inbounds/xray/xray-vless-reality/clients/dave', { method: 'DELETE', headers: headers });
     assert.equal(removed.status, 200);
+    const clear = await fetch(base + '/api/inbounds/xray/xray-vless-reality/clients', { method: 'DELETE', headers: headers });
+    assert.equal(clear.status, 200);
+    raw = JSON.parse(fs.readFileSync(ctx.cfgPath, 'utf8'));
+    assert.equal(raw.xray.inbounds.find(function (x) { return x.tag === 'xray-vless-reality'; }).clients.length, 0);
+
+    const disabled = await fetch(base + '/api/inbounds/xray/xray-vless-reality', { method: 'PUT', headers: headers, body: JSON.stringify({ enabled: false }) });
+    assert.equal(disabled.status, 200, await disabled.text());
+    raw = JSON.parse(fs.readFileSync(ctx.cfgPath, 'utf8'));
+    assert.equal(raw.xray.inbounds.find(function (x) { return x.tag === 'xray-vless-reality'; }).enabled, false);
 
     const stats = await fetch(base + '/api/stats', { headers: { cookie: auth.cookie } });
     assert.equal(stats.status, 200);

@@ -14,7 +14,8 @@ import { collectAlerts, notify, loadState } from '../alerts.js';
 import { certStatus, normalizeCerts, buildCommand, issue, validDomain } from '../certs.js';
 import { normalizeNodes, probe, deploy, probeBatch, deployBatch } from '../nodes.js';
 import { protocolList } from '../protocols.js';
-import { isPathTransport } from '../clients.js';
+import { isPathTransport, inboundClients } from '../clients.js';
+import { generateLinkRecords } from '../generators/links.js';
 import { hashPassword, verifyPassword, accountsOf, USERNAME_RE } from '../auth.js';
 import { listBackups, createBackup, readBackup, deleteBackup, restoreBackup, pruneBackups } from '../backups.js';
 import { buildSubscriptions } from '../subscribe.js';
@@ -194,12 +195,16 @@ export function startUi(cfgPath, port = 8788, options = {}) {
 
     if (url.pathname === '/api/inbounds' && req.method === 'GET') return listInbounds(res, abs);
     if (url.pathname === '/api/inbounds' && req.method === 'POST') return createInbound(req, res, abs);
+    const linksMatch = url.pathname.match(/^\/api\/inbounds\/([a-z]+)\/([^/]+)\/links$/);
+    if (linksMatch && req.method === 'GET') return inboundLinks(res, abs, linksMatch[1], decodeURIComponent(linksMatch[2]));
     const clientsMatch = url.pathname.match(/^\/api\/inbounds\/([a-z]+)\/([^/]+)\/clients(?:\/(.+))?$/);
     if (clientsMatch) {
       const ckind = clientsMatch[1];
       const ctag = decodeURIComponent(clientsMatch[2]);
       if (req.method === 'GET' && !clientsMatch[3]) return listClients(res, abs, ckind, ctag);
       if (req.method === 'POST' && !clientsMatch[3]) return addClient(req, res, abs, ckind, ctag);
+      if (req.method === 'DELETE' && !clientsMatch[3]) return removeAllClients(res, abs, ckind, ctag);
+      if (req.method === 'PUT' && clientsMatch[3]) return updateClient(req, res, abs, ckind, ctag, decodeURIComponent(clientsMatch[3]));
       if (req.method === 'DELETE' && clientsMatch[3]) return removeClient(res, abs, ckind, ctag, decodeURIComponent(clientsMatch[3]));
     }
     const ibMatch = url.pathname.match(/^\/api\/inbounds\/([a-z]+)\/([^/]+)$/);
@@ -454,6 +459,7 @@ function allInbounds(c) {
       out.push({
         kind: kind,
         tag: ib.tag,
+        enabled: ib.enabled !== false,
         protocol: ib.protocol,
         listen: ib.listen,
         port: ib.port,
@@ -464,6 +470,7 @@ function allInbounds(c) {
         wsPath: ib.wsPath || '',
         grpcService: ib.grpcService || '',
         xhttpMode: ib.xhttpMode || '',
+        clientCount: inboundClients(ib).length,
         tcpFastOpen: !!ib.tcpFastOpen,
         tcpMultiPath: !!ib.tcpMultiPath,
         udpFragment: !!ib.udpFragment,
@@ -665,6 +672,7 @@ function listInbounds(res, cfgPath) {
 function normalizeInbound(body) {
   const out = {
     tag: String(body.tag || '').trim(),
+    enabled: body.enabled !== false,
     protocol: body.protocol || 'vless',
     listen: body.listen || '127.0.0.1',
     port: Number(body.port),
@@ -686,18 +694,19 @@ function normalizeInbound(body) {
   });
   if (body.obfsPassword) out.obfs = { type: 'salamander', password: String(body.obfsPassword) };
   if (out.security === 'reality') {
+    const existing = body.reality || {};
     out.reality = {
-      dest: String(body.realityDest || ''),
-      serverNames: String(body.realityServerNames || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean),
-      privateKey: String(body.realityPrivateKey || ''),
-      publicKey: String(body.realityPublicKey || ''),
-      shortIds: String(body.realityShortIds || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean),
-      spiderX: String(body.realitySpiderX || ''),
-      maxTimeDiff: Number(body.realityMaxTimeDiff) || 0,
-      minClientVer: String(body.realityMinClientVer || ''),
-      maxClientVer: String(body.realityMaxClientVer || ''),
+      dest: String(body.realityDest || existing.dest || ''),
+      serverNames: String(body.realityServerNames || (existing.serverNames || []).join(',')).split(',').map(function (s) { return s.trim(); }).filter(Boolean),
+      privateKey: String(body.realityPrivateKey || existing.privateKey || ''),
+      publicKey: String(body.realityPublicKey || existing.publicKey || ''),
+      shortIds: String(body.realityShortIds || (existing.shortIds || []).join(',')).split(',').map(function (s) { return s.trim(); }).filter(Boolean),
+      spiderX: String(body.realitySpiderX || existing.spiderX || ''),
+      maxTimeDiff: Number(body.realityMaxTimeDiff || existing.maxTimeDiff) || 0,
+      minClientVer: String(body.realityMinClientVer || existing.minClientVer || ''),
+      maxClientVer: String(body.realityMaxClientVer || existing.maxClientVer || ''),
     };
-    if (body.realityFingerprint) out.fingerprint = String(body.realityFingerprint);
+    if (body.realityFingerprint || body.fingerprint) out.fingerprint = String(body.realityFingerprint || body.fingerprint);
   }
   return out;
 }
@@ -888,7 +897,7 @@ function listClients(res, cfgPath, kind, tag) {
   const ib = findInboundRaw(raw, kind, tag);
   if (!ib) return json(res, 404, { error: 'inbound not found' });
   const clients = clientArray(kind, ib).map(function (c) {
-    return { name: c.name || c.email || '', credential: c.id || c.uuid || c.password || c.userkey || c.auth_str || '' };
+    return { name: c.name || c.email || '', credential: c.id || c.uuid || c.password || c.userkey || c.auth_str || '', flow: c.flow || '' };
   });
   return json(res, 200, { kind: kind, tag: tag, clients: clients });
 }
@@ -928,6 +937,52 @@ function addClient(req, res, cfgPath, kind, tag) {
     saveRaw(cfgPath, raw);
     return json(res, 200, { ok: true, client: client });
   });
+}
+
+function inboundLinks(res, cfgPath, kind, tag) {
+  const c = derive(readRaw(cfgPath));
+  const records = generateLinkRecords(c).filter(function (r) {
+    return r.kind === kind && r.tag === tag && r.uri;
+  }).map(function (r) {
+    return { client: r.client, uri: r.uri };
+  });
+  return json(res, 200, { kind: kind, tag: tag, links: records, text: records.map(function (r) { return r.uri; }).join('\n') });
+}
+
+function updateClient(req, res, cfgPath, kind, tag, name) {
+  readJson(req, function (err, body) {
+    if (err) return json(res, 400, { error: err.message });
+    const raw = readRaw(cfgPath);
+    const ib = findInboundRaw(raw, kind, tag);
+    if (!ib) return json(res, 404, { error: 'inbound not found' });
+    const list = clientArray(kind, ib);
+    const client = list.find(function (c) { return (c.name || c.email) === name; });
+    if (!client) return json(res, 404, { error: 'client not found' });
+    const credential = String(body.credential || '').trim();
+    if (!credential) return json(res, 400, { error: 'credential is required' });
+    const protocol = ib.protocol || 'vless';
+    if (protocol === 'trojan') client.password = credential;
+    else if (protocol === 'snell') client.userkey = credential;
+    else if (protocol === 'shadowtls' || protocol === 'anytls') client.password = credential;
+    else if (protocol === 'naive') { client.username = client.username || name; client.password = credential; }
+    else if (protocol === 'hysteria') client.auth_str = credential;
+    else if (kind === 'singbox') client.uuid = credential;
+    else { client.id = credential; client.email = name; }
+    if (body.flow !== undefined && kind === 'xray') {
+      if (body.flow) client.flow = String(body.flow); else delete client.flow;
+    }
+    saveRaw(cfgPath, raw);
+    return json(res, 200, { ok: true, client: client });
+  });
+}
+
+function removeAllClients(res, cfgPath, kind, tag) {
+  const raw = readRaw(cfgPath);
+  const ib = findInboundRaw(raw, kind, tag);
+  if (!ib) return json(res, 404, { error: 'inbound not found' });
+  if (kind === 'singbox') ib.users = []; else ib.clients = [];
+  saveRaw(cfgPath, raw);
+  return json(res, 200, { ok: true });
 }
 
 function removeClient(res, cfgPath, kind, tag, name) {

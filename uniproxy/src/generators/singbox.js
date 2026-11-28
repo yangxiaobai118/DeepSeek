@@ -14,7 +14,7 @@ export function generateSingbox(c) {
 
   return stripUndefined({
     log: { level: c.singbox.logLevel || 'warn', timestamp: true },
-    inbounds: (c.singbox.inbounds || []).map((ib) => buildInbound(ib, ctx)),
+    inbounds: (c.singbox.inbounds || []).filter((ib) => ib.enabled !== false).map((ib) => buildInbound(ib, ctx)),
     outbounds: [{ type: 'direct', tag: 'direct' }],
     route: { rules: [{ ip_is_private: true, outbound: 'direct' }] },
     experimental: clashOn

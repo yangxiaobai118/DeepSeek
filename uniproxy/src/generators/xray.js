@@ -11,7 +11,7 @@ export function generateXray(c) {
 
   const statsOn = c.xray.stats !== false;
   const apiPort = Number(c.xray.apiPort || 10085);
-  const inbounds = (c.xray.inbounds || []).map((ib) => buildInbound(ib, ctx));
+  const inbounds = (c.xray.inbounds || []).filter((ib) => ib.enabled !== false).map((ib) => buildInbound(ib, ctx));
   if (statsOn) {
     inbounds.push({
       tag: 'api',

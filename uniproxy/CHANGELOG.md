@@ -40,6 +40,9 @@
 - account creation gets random username/password buttons and keeps the generated
   password visible; password changes use a modal with random/manual input and
   no longer silently promote a viewer account to administrator.
+- inbounds get row action menus (export links/config, clone, clear clients,
+  delete), an enable/disable switch, client counts and a richer client panel
+  with copy-link, copy-credential, edit-credential and delete actions.
 
 ## 0.4.6
 

@@ -42,7 +42,7 @@ export function generateLinkRecords(c, options = {}) {
 
 /** Back-compat: plain URI list, optionally filtered to one client. */
 export function generateLinks(c, options = {}) {
-  return generateLinkRecords(c, options).map((r) => r.uri);
+  return generateLinkRecords(c, options).map((r) => r.uri).filter(Boolean);
 }
 
 function buildRecord(c, kind, ib, client, port, options) {
@@ -53,12 +53,18 @@ function buildRecord(c, kind, ib, client, port, options) {
   if (proto === 'vless') uri = vlessLink(addr, port, ib, client, remark);
   else if (proto === 'vmess') uri = vmessLink(addr, port, ib, client, remark);
   else if (proto === 'trojan') uri = trojanLink(addr, port, ib, client, remark);
-  if (!uri) return null;
+  else if (proto === 'anytls') uri = anytlsLink(addr, port, ib, client, remark);
+  else if (proto === 'naive') uri = naiveLink(addr, port, ib, client, remark);
+  else if (proto === 'hysteria') uri = hysteriaLink(addr, port, ib, client, remark);
+  const nonUri = ['snell', 'shadowtls'];
+  const noClient = ['tun', 'cloudflared', 'direct'];
+  if (!uri && !nonUri.includes(proto)) return null;
   return {
     uri,
     remark,
     tag: ib.tag,
     client: client.name,
+    clientData: client,
     clientId: client.id,
     kind,
     protocol: proto,
@@ -146,4 +152,30 @@ function trojanLink(addr, port, ib, client, remark) {
   transportParams(params, ib);
   if (ib.alpn) params.set('alpn', ib.alpn);
   return `trojan://${encodeURIComponent(password)}@${addr}:${port}?${params.toString()}#${encodeURIComponent(remark)}`;
+}
+
+function anytlsLink(addr, port, ib, client, remark) {
+  const password = client.password || client.id || 'REPLACE_PASSWORD';
+  const params = new URLSearchParams();
+  params.set('security', 'tls');
+  if (ib.sni) params.set('sni', ib.sni);
+  params.set('fp', ib.fingerprint || 'chrome');
+  return `anytls://${encodeURIComponent(password)}@${addr}:${port}?${params.toString()}#${encodeURIComponent(remark)}`;
+}
+
+function naiveLink(addr, port, ib, client, remark) {
+  const user = encodeURIComponent(client.username || client.name || 'user');
+  const pass = encodeURIComponent(client.password || client.id || 'REPLACE_PASSWORD');
+  return `naive+https://${user}:${pass}@${addr}:${port}#${encodeURIComponent(remark)}`;
+}
+
+function hysteriaLink(addr, port, ib, client, remark) {
+  const params = new URLSearchParams();
+  params.set('auth', client.authStr || client.id || client.password || 'REPLACE_PASSWORD');
+  if (ib.sni) params.set('peer', ib.sni);
+  params.set('upmbps', String(Number(ib.upMbps) || 100));
+  params.set('downmbps', String(Number(ib.downMbps) || 100));
+  if (ib.obfs && ib.obfs.password) params.set('obfs', 'xplus');
+  params.set('insecure', '0');
+  return `hysteria://${addr}:${port}?${params.toString()}#${encodeURIComponent(remark)}`;
 }

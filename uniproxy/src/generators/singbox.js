@@ -25,12 +25,11 @@ export function generateSingbox(c) {
 
 function buildInbound(ib, ctx) {
   const type = ib.protocol || 'vless';
-  const inbound = {
-    type,
-    tag: ib.tag,
-    listen: ib.listen || '0.0.0.0',
-    listen_port: Number(ib.port),
-  };
+  const inbound = { type, tag: ib.tag };
+  if (type !== 'tun' && type !== 'cloudflared') {
+    inbound.listen = ib.listen || '0.0.0.0';
+    inbound.listen_port = Number(ib.port);
+  }
 
   if (ib.tcpFastOpen) inbound.tcp_fast_open = true;
   if (ib.tcpMultiPath) inbound.tcp_multi_path = true;
@@ -83,6 +82,42 @@ function buildInbound(ib, ctx) {
     if (users.length) {
       inbound.users = users.map((u) => stripUndefined({ username: u.name || u.email, password: u.password }));
     }
+  } else if (type === 'snell') {
+    inbound.version = Number(ib.snellVersion) || 5;
+    inbound.psk = ib.psk || '';
+    if (ib.snellVersion === '5' && ib.snellObfs) inbound.obfs_mode = ib.snellObfs;
+    if (ib.snellVersion === '6' && ib.snellMode) inbound.mode = ib.snellMode;
+    if (users.length) inbound.users = users.map((u) => ({ name: u.name || u.email, userkey: u.userkey || u.id || u.password || '' }));
+  } else if (type === 'shadowtls') {
+    inbound.version = Number(ib.shadowtlsVersion) || 3;
+    if (inbound.version === 2) inbound.password = ib.shadowtlsPassword || '';
+    inbound.handshake = {
+      server: ib.shadowtlsHandshakeServer || 'www.bing.com',
+      server_port: Number(ib.shadowtlsHandshakePort) || 443,
+    };
+    if (ib.shadowtlsWildcardSni) inbound.wildcard_sni = ib.shadowtlsWildcardSni;
+    if (ib.shadowtlsStrict) inbound.strict_mode = true;
+    if (inbound.version === 3) {
+      inbound.users = users.map((u) => ({ name: u.name || u.email, password: u.password || u.id || '' }));
+    }
+  } else if (type === 'anytls') {
+    inbound.users = users.map((u) => ({ name: u.name || u.email, password: u.password || u.id || '' }));
+  } else if (type === 'naive') {
+    inbound.users = users.map((u) => ({ username: u.username || u.name || u.email, password: u.password || u.id || '' }));
+  } else if (type === 'hysteria') {
+    inbound.up_mbps = Number(ib.upMbps) || 0;
+    inbound.down_mbps = Number(ib.downMbps) || 0;
+    if (ib.obfs && ib.obfs.password) inbound.obfs = String(ib.obfs.password);
+    inbound.users = users.map((u) => ({ name: u.name || u.email, auth_str: u.authStr || u.auth_str || u.id || u.password || '' }));
+  } else if (type === 'tun') {
+    inbound.interface_name = ib.tunInterface || 'tun0';
+    inbound.address = String(ib.tunAddress || '172.19.0.1/30').split(',').map((s) => s.trim()).filter(Boolean);
+    inbound.mtu = Number(ib.tunMtu) || 9000;
+    inbound.stack = ib.tunStack || 'system';
+  } else if (type === 'cloudflared') {
+    inbound.token = ib.cloudflaredToken || '';
+  } else if (type === 'direct') {
+    if (ib.directNetwork) inbound.network = ib.directNetwork;
   } else {
     throw new Error('unsupported sing-box protocol: ' + type);
   }
@@ -113,7 +148,7 @@ function buildInbound(ib, ctx) {
     });
   }
 
-  if (type === 'hysteria2' || type === 'tuic') return inbound;
+  if (['hysteria2', 'tuic', 'hysteria', 'snell', 'shadowtls', 'anytls', 'naive', 'tun', 'cloudflared', 'direct'].includes(type)) return inbound;
   const network = ib.network || 'tcp';
   const host = ib.host || ib.wsHost || ib.httpHost;
   const path = ib.path || ib.wsPath || ib.h2Path || (network === 'ws' ? '/ws' : '/');

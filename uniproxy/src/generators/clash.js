@@ -76,8 +76,10 @@ export function clashRules(c) {
 
 function clashProxy(record, existing) {
   const ib = record.inbound;
+  const proto = record.protocol;
   const network = ib.network || 'tcp';
-  if (!CLASH_TRANSPORTS.has(network)) return null;
+  const noTransport = ['snell', 'shadowtls', 'anytls', 'naive', 'hysteria'];
+  if (!noTransport.includes(proto) && !CLASH_TRANSPORTS.has(network)) return null;
 
   const base = {
     name: uniqueName(record.remark, existing),
@@ -87,17 +89,36 @@ function clashProxy(record, existing) {
     udp: true,
   };
 
-  if (record.protocol === 'trojan') {
-    base.password = record.clientId || 'REPLACE_PASSWORD';
+  const client = record.clientData || {};
+  if (proto === 'trojan') {
+    base.password = client.password || record.clientId || 'REPLACE_PASSWORD';
+  } else if (proto === 'snell') {
+    base.psk = client.userkey || client.id || record.clientId || 'REPLACE_PSK';
+    base.version = Number(ib.snellVersion) || 5;
+    if (ib.snellObfs) base['obfs-opts'] = { mode: ib.snellObfs };
+    if (ib.snellMode) base.mode = ib.snellMode;
+  } else if (proto === 'shadowtls') {
+    base.password = client.password || record.clientId || 'REPLACE_PASSWORD';
+    base.version = Number(ib.shadowtlsVersion) || 3;
+  } else if (proto === 'anytls') {
+    base.password = client.password || record.clientId || 'REPLACE_PASSWORD';
+  } else if (proto === 'naive') {
+    base.username = client.username || client.name;
+    base.password = client.password || record.clientId || 'REPLACE_PASSWORD';
+  } else if (proto === 'hysteria') {
+    base['auth-str'] = client.authStr || record.clientId || 'REPLACE_PASSWORD';
+    base.up = String(Number(ib.upMbps) || 100);
+    base.down = String(Number(ib.downMbps) || 100);
+    if (ib.obfs && ib.obfs.password) base.obfs = 'xplus';
   } else {
     base.uuid = record.clientId || 'REPLACE_UUID';
-    if (record.protocol === 'vmess') {
+    if (proto === 'vmess') {
       base.alterId = 0;
       base.cipher = 'auto';
     }
   }
 
-  const tls = ib.security === 'tls' || ib.security === 'reality';
+  const tls = ib.security === 'tls' || ib.security === 'reality' || ['anytls', 'naive', 'hysteria'].includes(proto);
   if (tls) {
     base.tls = true;
     base['skip-cert-verify'] = false;
@@ -114,6 +135,7 @@ function clashProxy(record, existing) {
     }
   }
 
+  if (noTransport.includes(proto)) return base;
   if (network !== 'tcp') base.network = network;
   const host = ib.host || ib.wsHost || ib.httpHost;
   const path = ib.path || ib.wsPath || ib.h2Path || (network === 'ws' ? '/ws' : '/');

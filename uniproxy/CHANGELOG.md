@@ -18,6 +18,9 @@
   TUIC congestion/zero-RTT/auth fields.
 - compact page layouts for inbounds, settings, logs and nodes, with 3x-ui-style
   table density and toolbar/button placement.
+- expanded sing-box protocol support: Snell, ShadowTLS, AnyTLS, Naive, Hysteria,
+  TUN, Cloudflared and Direct, including protocol-specific inbound fields,
+  sing-box/Clash output and the applicable share-link formats.
 
 ## 0.4.6
 

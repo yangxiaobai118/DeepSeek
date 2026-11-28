@@ -60,6 +60,7 @@ u-ui **不接管内核**：它只改 `config.json`，再由 `apply` 下发并 `s
 - 入站 / 设置 / 日志 / 节点页按 3x-ui 收紧表格行高与表单布局，主按钮放左上，去掉重复页面标题和多余字段说明。
 - 入站新增/编辑改为弹窗：协议切换会联动可用的传输、安全、路径/gRPC/xhttp、SNI、Reality 和 flow 字段；创建时可填写首个客户端 UUID（或 Trojan 密码），支持随机生成，取消/关闭不会保存。
 - sing-box 内核的入站参考 s-ui 表单：额外提供 TCP Fast Open / TCP Multi Path / UDP Fragment / UDP 超时 / detour / TCP keepalive 监听选项；Shadowsocks 的加密方法与密码；Hysteria2 的上/下行带宽、obfs；TUIC 的拥塞控制、Zero-RTT、auth_timeout、heartbeat。
+- 新增 Snell、ShadowTLS、AnyTLS、Naive、Hysteria、TUN、Cloudflared、Direct 协议：表单按协议显示版本/PSK/握手/用户凭据/TUN/Token 等字段，sing-box 生成器和订阅输出同步支持。
 - 用户新增/编辑改为弹窗：支持自定义 UUID 与 Trojan 密码（随机生成），保存后写入该用户在绑定入站的客户端凭据。
 - 侧栏搜索按钮或 `Ctrl+K` 打开命令面板，可搜索页面和常用操作（重启内核、日志、配置、备份等）。
 - 表单使用 Ant Design 风格：34px 控件、圆角、聚焦蓝色描边、标签与错误状态。

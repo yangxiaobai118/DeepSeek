@@ -410,6 +410,22 @@ function allInbounds(c) {
         zeroRttHandshake: !!ib.zeroRttHandshake,
         authTimeout: ib.authTimeout || '',
         heartbeat: ib.heartbeat || '',
+        snellVersion: ib.snellVersion || '',
+        psk: ib.psk || '',
+        snellObfs: ib.snellObfs || '',
+        snellMode: ib.snellMode || '',
+        shadowtlsVersion: ib.shadowtlsVersion || '',
+        shadowtlsPassword: ib.shadowtlsPassword || '',
+        shadowtlsHandshakeServer: ib.shadowtlsHandshakeServer || '',
+        shadowtlsHandshakePort: ib.shadowtlsHandshakePort || '',
+        shadowtlsStrict: !!ib.shadowtlsStrict,
+        shadowtlsWildcardSni: ib.shadowtlsWildcardSni || '',
+        tunInterface: ib.tunInterface || '',
+        tunAddress: ib.tunAddress || '',
+        tunMtu: ib.tunMtu || '',
+        tunStack: ib.tunStack || '',
+        cloudflaredToken: ib.cloudflaredToken || '',
+        directNetwork: ib.directNetwork || '',
         reality: ib.reality || null,
       });
     }
@@ -590,10 +606,12 @@ function normalizeInbound(body) {
   ['tcpFastOpen', 'tcpMultiPath', 'udpFragment', 'disableTcpKeepAlive'].forEach(function (key) {
     if (body[key]) out[key] = true;
   });
-  ['udpTimeout', 'detour', 'tcpKeepAlive', 'tcpKeepAliveInterval', 'method', 'password', 'upMbps', 'downMbps', 'congestionControl', 'zeroRttHandshake', 'authTimeout', 'heartbeat', 'obfsPassword'].forEach(function (key) {
+  ['udpTimeout', 'detour', 'tcpKeepAlive', 'tcpKeepAliveInterval', 'method', 'password', 'upMbps', 'downMbps', 'congestionControl', 'zeroRttHandshake', 'authTimeout', 'heartbeat', 'obfsPassword', 'snellVersion', 'psk', 'snellObfs', 'snellMode', 'shadowtlsVersion', 'shadowtlsPassword', 'shadowtlsHandshakeServer', 'shadowtlsHandshakePort', 'shadowtlsWildcardSni', 'tunInterface', 'tunAddress', 'tunMtu', 'tunStack', 'cloudflaredToken', 'directNetwork'].forEach(function (key) {
     if (body[key] !== undefined && body[key] !== '') out[key] = body[key];
   });
-  if (body.ignoreClientBandwidth) out.ignoreClientBandwidth = true;
+  ['ignoreClientBandwidth', 'shadowtlsStrict'].forEach(function (key) {
+    if (body[key]) out[key] = true;
+  });
   if (body.obfsPassword) out.obfs = { type: 'salamander', password: String(body.obfsPassword) };
   if (out.security === 'reality') {
     out.reality = {
@@ -792,7 +810,7 @@ function listClients(res, cfgPath, kind, tag) {
   const ib = findInboundRaw(raw, kind, tag);
   if (!ib) return json(res, 404, { error: 'inbound not found' });
   const clients = clientArray(kind, ib).map(function (c) {
-    return { name: c.name || c.email || '', credential: c.id || c.uuid || c.password || '' };
+    return { name: c.name || c.email || '', credential: c.id || c.uuid || c.password || c.userkey || c.auth_str || '' };
   });
   return json(res, 200, { kind: kind, tag: tag, clients: clients });
 }
@@ -810,10 +828,20 @@ function addClient(req, res, cfgPath, kind, tag) {
     const secret = (raw.server && raw.server.secret) || '';
     const protocol = ib.protocol || 'vless';
     let client;
+    const credential = body.credential || (protocol === 'snell' || protocol === 'hysteria'
+      ? derivePassword(secret, protocol, name, tag)
+      : deriveUuid(secret, protocol, name, tag));
     if (protocol === 'trojan') {
       client = { name: name, password: body.credential || derivePassword(secret, 'trojan', name, tag) };
+    } else if (protocol === 'snell') {
+      client = { name: name, userkey: credential };
+    } else if (protocol === 'shadowtls' || protocol === 'anytls') {
+      client = { name: name, password: credential };
+    } else if (protocol === 'naive') {
+      client = { name: name, username: name, password: credential };
+    } else if (protocol === 'hysteria') {
+      client = { name: name, auth_str: credential };
     } else {
-      const credential = body.credential || deriveUuid(secret, protocol, name, tag);
       client = { name: name };
       if (kind === 'singbox') client.uuid = credential;
       else { client.id = credential; client.email = name; if (body.flow) client.flow = body.flow; }

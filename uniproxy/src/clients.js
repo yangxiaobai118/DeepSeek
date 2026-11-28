@@ -40,12 +40,15 @@ export function inboundClients(ib) {
 }
 
 export function normalizeClient(raw, index) {
-  const id = raw.id || raw.uuid || raw.password || '';
+  const id = raw.id || raw.uuid || raw.password || raw.userkey || raw.auth_str || raw.authStr || '';
   return {
     ...raw,
     index,
     id,
     password: raw.password,
+    userkey: raw.userkey,
+    authStr: raw.auth_str || raw.authStr,
+    username: raw.username,
     name: raw.name || raw.email || 'user' + (index + 1),
     flow: raw.flow || '',
     subToken: raw.subToken || '',

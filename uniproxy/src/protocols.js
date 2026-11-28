@@ -16,6 +16,14 @@ export const PROTOCOLS = {
   http: { cores: ['xray', 'singbox'], transports: ['tcp'], securities: ['none'] },
   hysteria2: { cores: ['singbox'], transports: ['quic'], securities: ['tls'], needs: ['password'] },
   tuic: { cores: ['singbox'], transports: ['quic'], securities: ['tls'], needs: ['uuid', 'password'] },
+  snell: { cores: ['singbox'], transports: ['tcp'], securities: ['none'], needs: ['version', 'psk'] },
+  shadowtls: { cores: ['singbox'], transports: ['tcp'], securities: ['none'], needs: ['version', 'password'] },
+  anytls: { cores: ['singbox'], transports: ['tcp'], securities: ['tls'], needs: ['password'] },
+  naive: { cores: ['singbox'], transports: ['tcp'], securities: ['tls'], needs: ['username', 'password'] },
+  hysteria: { cores: ['singbox'], transports: ['quic'], securities: ['tls'], needs: ['upMbps', 'downMbps'] },
+  tun: { cores: ['singbox'], transports: ['tcp'], securities: ['none'], needs: [] },
+  cloudflared: { cores: ['singbox'], transports: ['tcp'], securities: ['none'], needs: ['token'] },
+  direct: { cores: ['singbox'], transports: ['tcp'], securities: ['none'], needs: [] },
 };
 
 export function protocolList() {

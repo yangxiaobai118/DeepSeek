@@ -26,7 +26,7 @@ export function buildSubscriptions(c) {
   const out = [];
   for (const group of groups.values()) {
     group.user = users.get(group.token) || null;
-    const links = group.records.map((r) => r.uri);
+    const links = group.records.map((r) => r.uri).filter(Boolean);
     const singbox = buildSingboxProfile(c, group);
     const clash = generateClash(c, group.records);
     const represented = singbox ? singbox.outbounds.length - 1 : 0;
@@ -100,8 +100,26 @@ function clientOutbound(record) {
     server_port: Number(record.port),
   };
 
+  const client = record.clientData || {};
   if (record.protocol === 'trojan') out.password = record.clientId;
-  else {
+  else if (record.protocol === 'snell') {
+    out.version = Number(ib.snellVersion) || 5;
+    out.psk = client.userkey || client.id || client.password || 'REPLACE_PSK';
+    if (ib.snellObfs) out.obfs = ib.snellObfs;
+    if (ib.snellMode) out.mode = ib.snellMode;
+  } else if (record.protocol === 'shadowtls') {
+    return null;
+  } else if (record.protocol === 'anytls') {
+    out.password = client.password || client.id || 'REPLACE_PASSWORD';
+  } else if (record.protocol === 'naive') {
+    out.username = client.username || client.name;
+    out.password = client.password || client.id || 'REPLACE_PASSWORD';
+  } else if (record.protocol === 'hysteria') {
+    out.auth_str = client.authStr || client.id || client.password || 'REPLACE_PASSWORD';
+    out.up_mbps = Number(ib.upMbps) || 100;
+    out.down_mbps = Number(ib.downMbps) || 100;
+    if (ib.obfs && ib.obfs.password) out.obfs = String(ib.obfs.password);
+  } else {
     out.uuid = record.clientId;
     if (record.protocol === 'vmess') {
       out.security = 'auto';
@@ -110,7 +128,7 @@ function clientOutbound(record) {
     if (record.protocol === 'vless' && record.flow) out.flow = record.flow;
   }
 
-  const tls = ib.security === 'tls' || ib.security === 'reality';
+  const tls = ib.security === 'tls' || ib.security === 'reality' || ['anytls', 'naive', 'hysteria'].includes(record.protocol);
   if (tls) {
     out.tls = stripUndefined({
       enabled: true,

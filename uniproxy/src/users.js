@@ -58,6 +58,18 @@ function newClientFor(kind, ib, user, secret) {
   if (protocol === 'trojan') {
     return { ...base, password: user.password || derivePassword(secret, 'trojan', user.name, ib.tag) };
   }
+  if (protocol === 'snell') {
+    return { ...base, userkey: derivePassword(secret, 'snell', user.name, ib.tag) };
+  }
+  if (protocol === 'shadowtls' || protocol === 'anytls') {
+    return { ...base, password: user.password || derivePassword(secret, protocol, user.name, ib.tag) };
+  }
+  if (protocol === 'naive') {
+    return { ...base, username: user.name, password: user.password || derivePassword(secret, 'naive', user.name, ib.tag) };
+  }
+  if (protocol === 'hysteria') {
+    return { ...base, auth_str: derivePassword(secret, 'hysteria', user.name, ib.tag) };
+  }
   const id = user.uuid || deriveUuid(secret, protocol, user.name, ib.tag);
   return { ...base, id: id, uuid: id };
 }
@@ -97,6 +109,13 @@ export function materializeUsers(c) {
         list.push(client);
       } else if ((ib.protocol || 'vless') === 'trojan') {
         client.password = user.password || derivePassword(secret, 'trojan', user.name, ib.tag);
+      } else if ((ib.protocol || 'vless') === 'snell') {
+        client.userkey = client.userkey || derivePassword(secret, 'snell', user.name, ib.tag);
+      } else if (['shadowtls', 'anytls', 'naive'].includes(ib.protocol)) {
+        client.password = user.password || derivePassword(secret, ib.protocol, user.name, ib.tag);
+        if (ib.protocol === 'naive') client.username = user.name;
+      } else if ((ib.protocol || 'vless') === 'hysteria') {
+        client.auth_str = client.auth_str || derivePassword(secret, 'hysteria', user.name, ib.tag);
       } else {
         const id = user.uuid || deriveUuid(secret, ib.protocol || 'vless', user.name, ib.tag);
         client.id = id;

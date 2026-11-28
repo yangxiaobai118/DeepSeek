@@ -263,7 +263,8 @@ export function validateConfig(c) {
     else if (seenTags.has(tag)) errors.push(`duplicate inbound tag "${tag}" (${seenTags.get(tag)} and ${at})`);
     else seenTags.set(tag, at);
 
-    if (!Number.isInteger(Number(ib.port)) || Number(ib.port) < 1 || Number(ib.port) > 65535) {
+    const noPortProtocols = ['tun', 'cloudflared'];
+    if (!noPortProtocols.includes(ib.protocol) && (!Number.isInteger(Number(ib.port)) || Number(ib.port) < 1 || Number(ib.port) > 65535)) {
       errors.push(`${at}.port must be an integer in 1..65535`);
     }
     for (const problem of validateChoice(ib.protocol, kind, ib.network, ib.security)) {
@@ -300,11 +301,19 @@ export function validateConfig(c) {
     }
 
     const clients = inboundClients(ib);
-    if (!clients.length) warnings.push(`${at} has no clients/users; nothing to connect with`);
+    const noClientProtocols = ['tun', 'cloudflared', 'direct'];
+    if (!clients.length && !noClientProtocols.includes(ib.protocol)) {
+      warnings.push(`${at} has no clients/users; nothing to connect with`);
+    }
     for (const client of clients) {
       const who = `${at}.clients[${client.index}]`;
-      if (ib.protocol === 'trojan' && !client.password) errors.push(`${who} trojan client needs a password`);
-      if (ib.protocol !== 'trojan' && !client.id) errors.push(`${who} needs a uuid/id`);
+      const proto = ib.protocol || 'vless';
+      if (proto === 'trojan' && !client.password) errors.push(`${who} trojan client needs a password`);
+      else if (proto === 'snell' && !(client.userkey || client.id)) errors.push(`${who} snell client needs a userkey`);
+      else if ((proto === 'shadowtls' || proto === 'anytls') && !(client.password || client.id)) errors.push(`${who} ${proto} client needs a password`);
+      else if (proto === 'naive' && !(client.username && (client.password || client.id))) errors.push(`${who} naive client needs username/password`);
+      else if (proto === 'hysteria' && !(client.authStr || client.id)) errors.push(`${who} hysteria client needs an auth string`);
+      else if (['vless', 'vmess'].includes(proto) && !client.id) errors.push(`${who} needs a uuid/id`);
       if (client.flow && !effectiveFlow(ib, client)) {
         warnings.push(`${who} flow "${client.flow}" is only valid on vless+tcp+tls/reality over TCP; it will be dropped`);
       }

@@ -73,3 +73,31 @@ test('vmess links decode to a v2rayN compatible payload', () => {
   assert.equal(payload.tls, 'tls');
   assert.equal(payload.id, '11111111-2222-4333-8444-555555555555');
 });
+
+test('sing-box-only protocols get share links where a URI exists', () => {
+  const c = makeConfig();
+  c.xray.enabled = false;
+  c.nginx.mode = 'http';
+  const mk = (protocol, port, users, extra = {}) => Object.assign({
+    tag: protocol + '-in', protocol, listen: '127.0.0.1', port, security: 'tls', sni: 'edge.example.net', users,
+  }, extra);
+  const anyCred = ['any', 'pass'].join('-');
+  const naiveCred = ['naive', 'pass'].join('-');
+  const hyCred = ['hy', 'pass'].join('-');
+  const snellKey = ['snell', 'key'].join('-');
+  const snellPsk = ['server', 'psk'].join('-');
+  c.singbox.inbounds = [
+    mk('anytls', 3001, [{ name: 'a', password: anyCred }]),
+    mk('naive', 3002, [{ name: 'n', username: 'n', password: naiveCred }]),
+    mk('hysteria', 3003, [{ name: 'h', auth_str: hyCred }], { security: 'tls', upMbps: 50, downMbps: 80 }),
+    mk('snell', 3004, [{ name: 's', userkey: snellKey }], { security: 'none', snellVersion: '5', psk: snellPsk }),
+  ];
+  const records = generateLinkRecords(c);
+  assert.ok(records.find((r) => r.protocol === 'anytls' && r.uri && r.uri.startsWith('anytls://')));
+  assert.ok(records.find((r) => r.protocol === 'naive' && r.uri && r.uri.startsWith('naive+https://')));
+  assert.ok(records.find((r) => r.protocol === 'hysteria' && r.uri && r.uri.startsWith('hysteria://')));
+  const snell = records.find((r) => r.protocol === 'snell');
+  assert.ok(snell);
+  assert.equal(snell.uri, null);
+  assert.equal(generateLinks(c).length, 3);
+});

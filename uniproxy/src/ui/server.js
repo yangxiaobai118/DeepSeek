@@ -1351,8 +1351,8 @@ function loginPage(message, action) {
     '<scr' + 'ipt>(function(){' +
     'var lang="zh";try{if(localStorage.getItem("uui-lang")==="en")lang="en";}catch(e){}' +
     'var theme="dark";try{var tv=localStorage.getItem("uui-theme");if(tv==="light"||tv==="ultra")theme=tv;}catch(e){}' +
-    'var dict={zh:{title:"欢迎回来",subtitle:"登录 u-ui 控制面板",user:"用户名",userPh:"请输入用户名",pass:"密码",passPh:"请输入密码",submit:"登录"},' +
-    'en:{title:"Welcome back",subtitle:"Sign in to u-ui",user:"Username",userPh:"Enter your username",pass:"Password",passPh:"Enter your password",submit:"Sign in"}};' +
+    'var dict={zh:{title:"欢迎回来",subtitle:"登录 U-UI 控制面板",user:"用户名",userPh:"请输入用户名",pass:"密码",passPh:"请输入密码",submit:"登录"},' +
+    'en:{title:"Welcome back",subtitle:"Sign in to U-UI",user:"Username",userPh:"Enter your username",pass:"Password",passPh:"Enter your password",submit:"Sign in"}};' +
     'function apply(){var d=dict[lang];document.getElementById("title").textContent=d.title;document.getElementById("subtitle").textContent=d.subtitle;' +
     'document.getElementById("userLabel").textContent=d.user;document.getElementById("username").placeholder=d.userPh;document.getElementById("passLabel").textContent=d.pass;' +
     'document.getElementById("password").placeholder=d.passPh;document.getElementById("submitBtn").textContent=d.submit;' +

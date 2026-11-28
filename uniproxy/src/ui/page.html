@@ -551,6 +551,566 @@ const I18N = {
     'port.port': 'Port', 'port.component': 'Component', 'port.listen': 'Listen',
   },
 };
+
+const EN_TEXT = {
+  "+ 添加入站": "+ Add inbound",
+  "+ 添加用户": "+ Add user",
+  "+ 添加节点": "+ Add node",
+  "/var/www/html 或 https://www.example.com": "/var/www/html or https://www.example.com",
+  "HTTPS 端口": "HTTPS port",
+  "HTTP 端口": "HTTP port",
+  "SNI 路由": "SNI routes",
+  "UDP 超时": "UDP timeout",
+  "Keep Alive 间隔": "Keep-alive interval",
+  "config.json 原始编辑": "Raw config.json editor",
+  "config.json（保存前会跑 validate，并自动备份）": "config.json (validated and backed up before saving)",
+  "dns-01（手动）": "dns-01 (manual)",
+  "doctor 发现与通知": "Doctor checks and notifications",
+  "https://www.example.com 或 /var/www/site": "https://www.example.com or /var/www/site",
+  "http（nginx 直接占 443）": "http (nginx owns 443)",
+  "nginx 内部 TLS": "nginx internal TLS",
+  "nginx 模式": "nginx mode",
+  "nginx 站点": "nginx sites",
+  "obfs 密码": "Obfs password",
+  "plan（只预览）": "plan (preview only)",
+  "s-ui 域名": "s-ui domain",
+  "s-ui 端口": "s-ui port",
+  "sing-box 监听选项": "Sing-box listen options",
+  "standalone（占 80）": "standalone (port 80)",
+  "stream（443 按 SNI 分流）": "stream (443 SNI routing)",
+  "v2 密码": "v2 password",
+  "x-ui 域名": "x-ui domain",
+  "x-ui 端口": "x-ui port",
+  "xhttp 模式": "xhttp mode",
+  "xray / sing-box 入口与客户端": "Xray / sing-box inbounds and clients",
+  "上传 Mbps": "Upload Mbps",
+  "下载": "Download",
+  "下载 Mbps": "Download Mbps",
+  "交换空间": "Swap",
+  "传输": "Transport",
+  "传输与安全": "Transport & security",
+  "保存 nginx 配置": "Save nginx config",
+  "保存申请配置": "Save certificate config",
+  "保存策略": "Save policy",
+  "保存节点": "Save node",
+  "保存设置": "Save settings",
+  "保存配置": "Save config",
+  "保留最近": "Keep latest",
+  "停用配置": "Disable config",
+  "入站": "Inbounds",
+  "全部探测": "Probe all",
+  "全部监听端口": "All listening ports",
+  "公网 IP": "Public IP",
+  "关闭": "Close",
+  "关闭菜单": "Close menu",
+  "内存": "Memory",
+  "内核": "Kernel",
+  "内核与服务": "Cores & services",
+  "凭据": "Credentials",
+  "分组": "Group",
+  "分组（留空=全部）": "Group (blank = all)",
+  "切换语言": "Switch language",
+  "创建入站": "Create inbound",
+  "创建用户": "Create user",
+  "删除": "Delete",
+  "到期日期": "Expiry date",
+  "刷新": "Refresh",
+  "加密方法": "Encryption method",
+  "协议": "Protocol",
+  "单元": "Unit",
+  "反向代理（extraSites）": "Reverse proxies (extraSites)",
+  "取消": "Cancel",
+  "只读": "Read-only",
+  "同步到 users.usage": "Sync to users.usage",
+  "名称": "Name",
+  "后端": "Backend",
+  "启用": "Enabled",
+  "告警": "Alerts",
+  "地址": "Address",
+  "域名": "Domain",
+  "域名、证书、端口与面板": "Domains, certificates, ports and panels",
+  "域名（逗号分隔）": "Domains (comma separated)",
+  "备份": "Backups",
+  "备注": "Note",
+  "多服务器注册与下发": "Multi-server registration and deploy",
+  "存储": "Disk",
+  "安全": "Security",
+  "审计": "Audit",
+  "审计日志（最近 200 条）": "Audit log (latest 200)",
+  "客户端": "Clients",
+  "密码": "Password",
+  "密码（Trojan）": "Password (Trojan)",
+  "密钥": "Key",
+  "导入并校验": "Import & validate",
+  "导入配置": "Import config",
+  "已发送": "Sent",
+  "已接收": "Received",
+  "帮助": "Help",
+  "当前告警": "Current alerts",
+  "当前证书": "Current certificate",
+  "快照、下载与恢复": "Snapshots, download and restore",
+  "忽略客户端带宽": "Ignore client bandwidth",
+  "打开/关闭菜单": "Open/close menu",
+  "批量下发": "Deploy all",
+  "拓扑": "Topology",
+  "拥塞控制": "Congestion control",
+  "按 unit 查看 journal": "View journal by unit",
+  "按用户统计与同步": "Per-user traffic and sync",
+  "探测回落站点（URL 或本机绝对目录）": "Fallback site (URL or local absolute path)",
+  "接口名": "Interface name",
+  "提供方": "Provider",
+  "搜索 / 命令面板 (Ctrl+K)": "Search / command palette (Ctrl+K)",
+  "搜索 tag / 协议 / 端口": "Search tag / protocol / port",
+  "搜索用户 / 入站": "Search users / inbounds",
+  "搜索页面或操作": "Search pages or actions",
+  "搜索页面或操作…": "Search pages or actions…",
+  "操作": "Actions",
+  "改写域名": "Rewrite domain",
+  "整体速度": "Overall speed",
+  "新增入站": "New inbound",
+  "新增用户": "New user",
+  "日志": "Logs",
+  "显示/隐藏": "Show/hide",
+  "服务状态与安装升级": "Service status and upgrades",
+  "来源": "Source",
+  "标签 (tag)": "Tag",
+  "校验方式": "Challenge",
+  "校验通过": "Validation passed",
+  "根目录 / 反代 URL": "Root / reverse-proxy URL",
+  "检查并推送": "Check & notify",
+  "概览": "Overview",
+  "模式": "Mode",
+  "没有采集到数据（内核未运行或统计接口不可用）": "No data (core not running or stats unavailable)",
+  "流量": "Traffic",
+  "流量拓扑": "Traffic topology",
+  "流量配额 (GB)": "Traffic quota (GB)",
+  "流量（来自内核统计接口）": "Traffic (from core stats API)",
+  "添加反代": "Add proxy",
+  "添加站点": "Add site",
+  "添加账号": "Add account",
+  "添加路径反代": "Add path proxy",
+  "版本": "Version",
+  "状态": "Status",
+  "生成的 nginx.conf": "Generated nginx.conf",
+  "生成配置": "Generate config",
+  "用户": "Users",
+  "用户名": "Username",
+  "申请 / 续期（certbot 或 acme.sh，argv 方式执行，不做 shell 拼接）": "Issue / renew (certbot or acme.sh, executed via argv, no shell concatenation)",
+  "申请、续期与 SAN 检查": "Issue, renew and SAN checks",
+  "申请证书": "Issue certificate",
+  "留空=随机": "Blank = random",
+  "监听": "Listen",
+  "监听地址": "Listen address",
+  "禁用 TCP Keep Alive": "Disable TCP keep-alive",
+  "私钥文件": "Private key file",
+  "窗口均值": "Window average",
+  "立即备份": "Backup now",
+  "站点、反代与探测回落": "Sites, proxies and fallback",
+  "端口": "Port",
+  "管理": "Manage",
+  "管理员": "Administrator",
+  "类型": "Type",
+  "粘贴一份 config.json 覆盖当前配置（会先自动备份当前版本并校验）。": "Paste a config.json to replace the current config (the current version is backed up and validated first).",
+  "系统": "System",
+  "级别": "Level",
+  "组件": "Component",
+  "绑定入站": "Bind inbounds",
+  "续期": "Renew",
+  "编辑": "Edit",
+  "网站域名": "Website domain",
+  "网络": "Network",
+  "自动刷新": "Auto refresh",
+  "节点": "Nodes",
+  "行数": "Lines",
+  "角色": "Role",
+  "设置": "Settings",
+  "证书": "Certificates",
+  "证书文件": "Certificate file",
+  "详情": "Details",
+  "账号": "Accounts",
+  "账号、到期、流量与订阅": "Accounts, expiry, traffic and subscriptions",
+  "路径": "Path",
+  "路径反代（同一域名下按 path 分流，支持 WebSocket）": "Path proxies (same domain split by path, WebSocket supported)",
+  "输入 APPLY 确认": "Type APPLY to confirm",
+  "运行时间": "Uptime",
+  "运行状态": "Status",
+  "运行状态与端口": "Runtime status and ports",
+  "还没有备份": "No backups yet",
+  "还没有用户": "No users yet",
+  "还没有节点": "No nodes yet",
+  "还没有记录": "No records yet",
+  "还没有入站": "No inbounds yet",
+  "远端配置": "Remote config",
+  "连接数": "Connections",
+  "退出": "Logout",
+  "邮箱": "Email",
+  "配置": "Config",
+  "配置与操作记录": "Config and action history",
+  "配置备份（每次保存都会自动生成一份）": "Config backups (created on every save)",
+  "采集错误": "Collection errors",
+  "重启 Xray": "Restart Xray",
+  "重启 sing-box": "Restart sing-box",
+  "重新读取运行状态": "Reload runtime status",
+  "重新载入": "Reload",
+  "问题": "Problem",
+  "随机": "Random",
+  "随机生成": "Generate random",
+  "静态站点": "Static sites",
+  "面板": "Panel",
+  "面板管理员与只读账号": "Panel administrators and read-only accounts",
+  "面板账号（管理员可增删改；其他账号建议只给只读）": "Panel accounts (admins can edit; give other accounts read-only)",
+  "首个客户端": "First client",
+  "默认": "Default",
+  "UUID（VLESS / VMess）": "UUID (VLESS / VMess)",
+  "编辑入站：": "Edit inbound: ",
+  "编辑用户：": "Edit user: ",
+  "客户端：": "Clients: ",
+  "该入站还没有显式客户端（凭据可由 server.secret 派生）": "This inbound has no explicit clients (credentials can be derived from server.secret)",
+  "添加客户端": "Add client",
+  "凭据（留空自动派生）": "Credential (blank = derive automatically)",
+  "名称必填": "Name is required",
+  "删除客户端": "Delete client",
+  "删除入站": "Delete inbound",
+  "删除用户": "Delete user",
+  "删除账号": "Delete account",
+  "删除节点": "Delete node",
+  "删除备份": "Delete backup",
+  "保存修改": "Save changes",
+  "已保存": "Saved",
+  "已删除": "Deleted",
+  "已更新": "Updated",
+  "已添加": "Added",
+  "失败": "Failed",
+  "保存失败": "Save failed",
+  "需要管理员权限": "Administrator permission required",
+  "未配置": "Not configured",
+  "未设置": "Not set",
+  "未探测": "Not probed",
+  "已配置": "Configured",
+  "是唯一名称；": "is the unique name; ",
+  "在": "in ",
+  "Windows 沙箱": "Windows sandbox"
+};
+Object.assign(EN_TEXT, {
+  "dest": "dest",
+  "serverNames": "serverNames",
+  "privateKey": "privateKey",
+  "shortIds": "shortIds",
+  "gRPC serviceName": "gRPC serviceName",
+  "Reality": "Reality",
+  "flow": "flow",
+  "SNI": "SNI",
+  "路径": "Path",
+  "UDP 超时": "UDP timeout",
+  "detour": "detour",
+  "TCP Keep Alive": "TCP keep-alive",
+  "Shadowsocks": "Shadowsocks",
+  "忽略客户端带宽": "Ignore client bandwidth",
+  "TUIC": "TUIC",
+  "拥塞控制": "Congestion control",
+  "auth_timeout": "auth_timeout",
+  "heartbeat": "heartbeat",
+  "Snell": "Snell",
+  "v5 obfs": "v5 obfs",
+  "v6 mode": "v6 mode",
+  "ShadowTLS": "ShadowTLS",
+  "handshake server": "Handshake server",
+  "handshake port": "Handshake port",
+  "wildcard SNI": "Wildcard SNI",
+  "strict mode": "Strict mode",
+  "Hysteria": "Hysteria",
+  "TUN": "TUN",
+  "接口名": "Interface name",
+  "MTU": "MTU",
+  "stack": "Stack",
+  "Cloudflared": "Cloudflared",
+  "token": "Token",
+  "Direct": "Direct",
+  "network": "Network",
+  "绑定入站": "Bind inbounds",
+  "用户名": "Username",
+  "到期日期": "Expiry date",
+  "流量配额 (GB)": "Traffic quota (GB)",
+  "备注": "Note",
+  "启用": "Enable",
+  "UUID（VLESS / VMess）": "UUID (VLESS / VMess)",
+  "密码（Trojan）": "Password (Trojan)",
+  "名称": "Name",
+  "标签 (tag)": "Tag",
+  "监听地址": "Listen address",
+  "首个客户端": "First Client",
+  "编辑入站：": "Edit inbound: ",
+  "编辑用户：": "Edit user: ",
+  "客户端：": "Clients: ",
+  "添加客户端": "Add client",
+  "凭据（留空自动派生）": "Credential (blank = derive automatically)",
+  "名称必填": "Name is required",
+  "该入站还没有显式客户端（凭据可由 server.secret 派生）": "This inbound has no explicit clients (credentials can be derived from server.secret)",
+  "没有匹配项": "No matches",
+  "没有匹配的节点": "No matching nodes",
+  "没有告警": "No alerts",
+  "当前不是 stream 模式，或还没有 SNI 路由": "Not in stream mode, or no SNI routes yet",
+  "http 模式下 443 由 nginx 直接服务，没有 SNI 分流": "In http mode nginx serves 443 directly; no SNI routing",
+  "还没有入站": "No inbounds yet",
+  "还没有用户": "No users yet",
+  "还没有节点": "No nodes yet",
+  "还没有备份": "No backups yet",
+  "还没有记录": "No records yet",
+  "已保存": "Saved",
+  "已删除": "Deleted",
+  "已更新": "Updated",
+  "已添加": "Added",
+  "已创建": "Created",
+  "失败": "Failed",
+  "保存失败": "Save failed",
+  "恢复": "Restore",
+  "下载": "Download",
+  "改密": "Change password",
+  "探测": "Probe",
+  "下发": "Deploy",
+  "保存策略": "Save policy",
+  "保存申请配置": "Save certificate config",
+  "保存节点": "Save node",
+  "保存配置": "Save config",
+  "保存设置": "Save settings",
+  "重新载入": "Reload",
+  "导入并校验": "Import & validate",
+  "立即备份": "Backup now",
+  "检查并推送": "Check & notify",
+  "同步到 users.usage": "Sync to users.usage",
+  "申请证书": "Issue certificate",
+  "续期": "Renew",
+  "全部探测": "Probe all",
+  "批量下发": "Deploy all",
+  "上传": "Upload",
+  "下行": "Download",
+  "上行": "Upload",
+  "合计": "Total",
+  "时间": "Time",
+  "动作": "Action",
+  "文件": "File",
+  "大小": "Size",
+  "单元": "Unit",
+  "用量/配额": "Usage/Quota",
+  "最近探测": "Last probe",
+  "远端配置": "Remote config",
+  "分组": "Group",
+  "级别": "Level",
+  "问题": "Problem",
+  "组件": "Component",
+  "操作": "Actions",
+  "类型": "Type",
+  "后端": "Backend",
+  "端口": "Port",
+  "监听": "Listen",
+  "状态": "Status",
+  "到期": "Expiry",
+  "角色": "Role",
+  "详情": "Details",
+  "取消": "Cancel",
+  "删除": "Delete",
+  "编辑": "Edit",
+  "刷新": "Refresh",
+  "关闭": "Close",
+  "帮助": "Help",
+  "随机": "Random",
+  "随机生成": "Generate random",
+  "未配置": "Not configured",
+  "未设置": "Not set",
+  "未探测": "Not probed",
+  "已配置": "Configured",
+  "只读": "Read-only",
+  "管理员": "Administrator",
+  "用户名必填": "Username is required",
+  "tag 必填": "Tag is required",
+  "删除失败": "Delete failed",
+  "需要管理员权限": "Administrator permission required",
+  "保存后客户端链接会出现在「订阅」输出中；到期/超流量会自动拒绝。": "After saving, client links appear in the subscription output; expired or over-quota users are denied automatically.",
+  "打开/关闭菜单": "Open/close menu",
+  "关闭菜单": "Close menu",
+  "切换语言": "Switch language",
+  "切换主题": "Switch theme",
+  "显示/隐藏": "Show/hide",
+  "搜索 / 命令面板 (Ctrl+K)": "Search / command palette (Ctrl+K)",
+  "搜索页面或操作": "Search pages or actions",
+  "搜索页面或操作…": "Search pages or actions…",
+  "搜索 tag / 协议 / 端口": "Search tag / protocol / port",
+  "搜索用户 / 入站": "Search users / inbounds",
+  "分组（留空=全部）": "Group (blank = all)",
+  "根目录 / 反代 URL": "Root / reverse-proxy URL",
+  "域名（逗号分隔）": "Domains (comma separated)",
+  "留空=随机": "Blank = random",
+  "输入 APPLY 确认": "Type APPLY to confirm",
+  "站点、反代与探测回落": "Sites, proxies and fallback",
+  "服务状态与安装升级": "Service status and upgrades",
+  "多服务器注册与下发": "Multi-server registration and deploy",
+  "配置与操作记录": "Config and action history",
+  "快照、下载与恢复": "Snapshots, download and restore",
+  "申请、续期与 SAN 检查": "Issue, renew and SAN checks",
+  "配置备份（每次保存都会自动生成一份）": "Config backups (created on every save)",
+  "面板管理员与只读账号": "Panel administrators and read-only accounts",
+  "审计日志（最近 200 条）": "Audit log (latest 200)",
+  "当前告警": "Current alerts",
+  "当前证书": "Current certificate",
+  "生成的 nginx.conf": "Generated nginx.conf",
+  "SNI 路由": "SNI routes",
+  "全部监听端口": "All listening ports",
+  "没有采集到数据（内核未运行或统计接口不可用）": "No data (core not running or stats unavailable)",
+  "入口 :443（nginx stream 模式）": "Entry :443 (nginx stream mode)",
+  "窗口均值": "Window average",
+  "整体速度": "Overall speed",
+  "网络": "Network",
+  "传输": "Transport",
+  "传输与安全": "Transport & security",
+  "安全": "Security",
+  "版本": "Version",
+  "密码": "Password",
+  "加密方法": "Encryption method",
+  "上传 Mbps": "Upload Mbps",
+  "下载 Mbps": "Download Mbps",
+  "默认": "Default",
+  "用户是订阅的主体：一个用户可绑定多个入站，共享一个订阅链接和流量/到期。": "A user is the subscription subject: one user can bind multiple inbounds and share one subscription, quota and expiry.",
+  "入站是客户端要连接的入口。常用示例：": "Inbounds are the entry points clients connect to. Common examples:",
+  "这里写入 config.json，保存只校验不立即 apply。常见字段：": "Values are written to config.json; saving validates but does not apply immediately. Common fields:"
+});
+const EN_PATTERNS = [
+  [/^编辑入站：(.*)$/, 'Edit inbound: $1'],
+  [/^编辑用户：(.*)$/, 'Edit user: $1'],
+  [/^客户端：(.*)$/, 'Clients: $1'],
+  [/^入站 (\d+) · 用户 (\d+) · 订阅 (\d+)$/, 'Inbounds $1 · Users $2 · Subscriptions $3'],
+  [/^(\d+) 核心 · 负载 (.*)$/, '$1 cores · load $2'],
+  [/^配置：(.*)　模式：(.*)　公网 IP：(.*)$/, 'Config: $1  Mode: $2  Public IP: $3'],
+  [/^主题：(.*)$/, 'Theme: $1'],
+  [/^已同步 (\d+) 个用户$/, 'Synced $1 users'],
+  [/^已创建 (.*)$/, 'Created $1'],
+  [/^已恢复，安全备份：(.*)$/, 'Restored; safety backup: $1'],
+  [/^已保存：保留最近 (\d+) 份（0 = 不清理）$/, 'Saved: keep latest $1 (0 = no cleanup)'],
+  [/^通道：webhook (.*)，command (.*)；冷却 (\d+) 小时$/, 'Channels: webhook $1, command $2; cooldown $3 hours'],
+  [/^发送 (\d+)，跳过 (\d+)(.*)$/, 'Sent $1, skipped $2$3'],
+  [/^入站已创建，但首个客户端失败：(.*)$/, 'Inbound created, but first client failed: $1'],
+  [/^将在 (.*) 天后过期，建议续期$/, 'Expires in $1 days; renewal recommended'],
+  [/^计划命令不可用：(.*)$/, 'Plan command unavailable: $1'],
+  [/^将执行：(.*)$/, 'Will run: $1'],
+  [/^删除入站 (.*) \?$/, 'Delete inbound $1?'],
+  [/^删除用户 (.*) \?$/, 'Delete user $1?'],
+  [/^删除节点 (.*) \?$/, 'Delete node $1?'],
+  [/^删除客户端 (.*) \?$/, 'Delete client $1?'],
+  [/^删除账号 (.*) \?$/, 'Delete account $1?'],
+  [/^删除备份 (.*) \?$/, 'Delete backup $1?'],
+  [/^用 (.*) 覆盖当前配置？会先自动备份当前版本。$/, 'Replace the current config with $1? The current version is backed up first.'],
+  [/^给 (.*) 设置新密码（留空 = 随机）$/, 'Set a new password for $1 (blank = random)'],
+  [/^窗口均值$/, 'Window average']
+];
+function enString(value) {
+  const text = String(value == null ? '' : value).trim();
+  if (!text) return value;
+  if (EN_TEXT[text]) return EN_TEXT[text];
+  for (const pair of EN_PATTERNS) {
+    if (pair[0].test(text)) return text.replace(pair[0], pair[1]);
+  }
+  return null;
+}
+function translateDom(root) {
+  if (lang !== 'en' || !root || window.__translating) return;
+  window.__translating = true;
+  const skip = new Set(['SCRIPT', 'STYLE', 'PRE', 'CODE']);
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(function (node) {
+    if (!node.parentElement || skip.has(node.parentElement.tagName)) return;
+    const raw = node.nodeValue;
+    const trimmed = raw.trim();
+    if (!trimmed) return;
+    const english = enString(trimmed);
+    if (english && english !== trimmed) node.nodeValue = raw.replace(trimmed, english);
+  });
+  root.querySelectorAll('[placeholder],[title],[aria-label]').forEach(function (el) {
+    ['placeholder', 'title', 'aria-label'].forEach(function (attr) {
+      const value = el.getAttribute(attr);
+      const english = value && enString(value);
+      if (english) el.setAttribute(attr, english);
+    });
+  });
+  window.__translating = false;
+}
+function scheduleTranslate() {
+  if (lang !== 'en') return;
+  clearTimeout(window.__translateTimer);
+  window.__translateTimer = setTimeout(function () { translateDom(document.body); }, 40);
+}
+
+Object.assign(EN_TEXT, {
+  "刷新概览": "Refresh overview",
+  "重启 Xray": "Restart Xray",
+  "重启 sing-box": "Restart sing-box",
+  "重启 nginx": "Restart nginx",
+  "查看日志": "View logs",
+  "编辑配置": "Edit config",
+  "备份配置": "Backup config",
+  "↑↓ 选择 · Enter 打开 · Esc 关闭 · Ctrl+K 唤起": "↑↓ select · Enter open · Esc close · Ctrl+K open",
+  "还没有入站": "No inbounds yet",
+  "通道：webhook 未配置，command 未配置；冷却 12 小时": "Channels: webhook not configured, command not configured; cooldown 12 hours",
+  "启动": "Start", "停止": "Stop", "重启": "Restart", "启用配置": "Enable config", "停用配置": "Disable config",
+  "已保存，备份在 config.json.bak-*": "Saved; backup at config.json.bak-*",
+  "已导入（已自动备份旧配置）": "Imported (previous config backed up)",
+  "恢复中 ...": "Restoring ...", "刷新中...": "Refreshing...",
+  "按用户统计与同步": "Per-user traffic and sync",
+  "按 unit 查看 journal": "View journal by unit"
+});
+EN_PATTERNS.push(
+  [/^网卡总计 · 峰值 (.*)$/, 'Interface total · peak $1'],
+  [/^↑ 上传 (.*)$/, '↑ Upload $1'],
+  [/^↓ 下载 (.*)$/, '↓ Download $1'],
+  [/^入口 :443（nginx (.*) 模式）$/, 'Entry :443 (nginx $1 mode)'],
+  [/^已同步 (\d+) 个用户$/, 'Synced $1 users'],
+  [/^已创建 (.*)$/, 'Created $1'],
+  [/^已恢复，安全备份：(.*)$/, 'Restored; safety backup: $1'],
+  [/^发送 (\d+)，跳过 (\d+)(.*)$/, 'Sent $1, skipped $2$3'],
+  [/^删除入站 (.*) \?$/, 'Delete inbound $1?'],
+  [/^删除用户 (.*) \?$/, 'Delete user $1?'],
+  [/^删除节点 (.*) \?$/, 'Delete node $1?'],
+  [/^删除客户端 (.*) \?$/, 'Delete client $1?'],
+  [/^删除账号 (.*) \?$/, 'Delete account $1?'],
+  [/^删除备份 (.*) \?$/, 'Delete backup $1?'],
+  [/^用 (.*) 覆盖当前配置？会先自动备份当前版本。$/, 'Replace current config with $1? The current version is backed up first.'],
+  [/^给 (.*) 设置新密码（留空 = 随机）$/, 'Set a new password for $1 (blank = random)'],
+  [/^将在 (.*) 天后过期，建议续期$/, 'Expires in $1 days; renewal recommended']
+);
+const nativeConfirm = window.confirm.bind(window);
+const nativeAlert = window.alert.bind(window);
+const nativePrompt = window.prompt.bind(window);
+window.confirm = function (message) {
+  return nativeConfirm(lang === 'en' ? (enString(message) || message) : message);
+};
+window.alert = function (message) {
+  return nativeAlert(lang === 'en' ? (enString(message) || message) : message);
+};
+window.prompt = function (message, value) {
+  return nativePrompt(lang === 'en' ? (enString(message) || message) : message, value);
+};
+
+
+Object.assign(EN_TEXT, {
+  "负载": "load", "核心": "cores", "线程": "threads", "已用": "used", "主机": "host", "订阅": "subscriptions",
+  "配置：": "Config: ", "模式：": "Mode: ", "公网 IP：": "Public IP: ",
+  "入站 ": "Inbounds ", " · 用户 ": " · Users ", " · 订阅 ": " · Subscriptions ",
+  "创建 ": "Create ", "保存": "Save", "启动": "Start", "停止": "Stop",
+  "查看": "View", "关闭": "Close", "添加": "Add", "同步": "Sync",
+  "已保存到 config.json；需在“操作”页 apply 或菜单 21 才会写入 /etc/nginx/nginx.conf": "Saved to config.json; run apply on the Actions page (or menu 21) to write /etc/nginx/nginx.conf",
+  "OK（这是预览配置的测试结果）": "OK (this tests the preview config)",
+  "开关控制的是 uniproxy 是否生成该内核的配置；启动/停止/重启走 systemctl。": "Enable/disable controls whether uniproxy generates this core config; start/stop/restart go through systemctl."
+});
+
+
+Object.assign(EN_TEXT, {
+  "Config：": "Config: ", "Mode：": "Mode: ", "Public IP：": "Public IP: ",
+  "页面": "Page", "操作": "Actions", "正在载入…": "Loading…", "载入中…": "Loading…",
+  "还没有记录":"No records yet", "没有匹配项":"No matches"
+});
+
+Object.assign(EN_TEXT, { "3-32 位": "3-32 characters", "深色": "Dark", "浅色": "Light", "超深色": "Ultra dark" });
+Object.assign(EN_TEXT, { "内核": "Core", "核心": "cores", "E-mail": "Email" });
 function tr(key) { return (I18N[lang] && I18N[lang][key]) || key; }
 function fmtBytes(n) {
   if (!n) return '0 B';
@@ -730,18 +1290,19 @@ function switchTab(tab) {
 let cmdIndex = 0;
 let cmdFiltered = [];
 function cmdSources() {
+  const loc = function (s) { return lang === 'en' ? (enString(s) || s) : s; };
   const pages = Array.from(document.querySelectorAll('nav#sideNav button[data-tab]')).map(function (b) {
     const label = b.querySelector('.nav-label');
-    return { label: label ? label.textContent : b.textContent, kind: '页面', run: function () { b.click(); } };
+    return { label: label ? label.textContent : b.textContent, kind: loc('页面'), run: function () { b.click(); } };
   });
   const actions = [
-    { label: '刷新概览', kind: '操作', run: function () { refresh(); } },
-    { label: '重启 Xray', kind: '操作', run: function () { coreAct('xray', 'restart'); } },
-    { label: '重启 sing-box', kind: '操作', run: function () { coreAct('singbox', 'restart'); } },
-    { label: '重启 nginx', kind: '操作', run: function () { coreAct('nginx', 'restart'); } },
-    { label: '查看日志', kind: '操作', run: function () { switchTab('logs'); } },
-    { label: '编辑配置', kind: '操作', run: function () { switchTab('config'); } },
-    { label: '备份配置', kind: '操作', run: function () { switchTab('backups'); } },
+    { label: loc('刷新概览'), kind: loc('操作'), run: function () { refresh(); } },
+    { label: loc('重启 Xray'), kind: loc('操作'), run: function () { coreAct('xray', 'restart'); } },
+    { label: loc('重启 sing-box'), kind: loc('操作'), run: function () { coreAct('singbox', 'restart'); } },
+    { label: loc('重启 nginx'), kind: loc('操作'), run: function () { coreAct('nginx', 'restart'); } },
+    { label: loc('查看日志'), kind: loc('操作'), run: function () { switchTab('logs'); } },
+    { label: loc('编辑配置'), kind: loc('操作'), run: function () { switchTab('config'); } },
+    { label: loc('备份配置'), kind: loc('操作'), run: function () { switchTab('backups'); } },
   ];
   return pages.concat(actions);
 }
@@ -824,7 +1385,10 @@ function applyTheme() {
   const btn = document.getElementById('themeToggle');
   if (btn) {
     btn.textContent = themeMode === 'light' ? '☀' : (themeMode === 'ultra' ? '🌑' : '☾');
-    btn.title = '主题：' + (themeMode === 'light' ? '浅色' : (themeMode === 'ultra' ? '超深色' : '深色'));
+    const themeNames = lang === 'en'
+      ? { light: 'Light', ultra: 'Ultra dark', dark: 'Dark' }
+      : { light: '浅色', ultra: '超深色', dark: '深色' };
+    btn.title = (lang === 'en' ? 'Theme: ' : '主题：') + themeNames[themeMode];
   }
   try { localStorage.setItem('uui-theme', themeMode); } catch (e) { /* ignore */ }
 }
@@ -852,8 +1416,10 @@ function applyLang() {
   if (logout) logout.textContent = tr('logout');
   const lt = document.getElementById('langToggle');
   if (lt) lt.textContent = lang === 'zh' ? 'EN' : '中文';
+  document.documentElement.lang = lang;
   if (state) { renderOverview(); renderPorts(); }
   renderSystem();
+  if (lang === 'en') scheduleTranslate();
 }
 
 function toggleIp() {
@@ -871,8 +1437,16 @@ const HELP = {
   ports: { title: '端口归属', html: '<p>默认所有由 uniproxy / u-ui 管理的监听都归 <b>u-ui</b>：面板 8788、订阅 8787、nginx 80/443/8443、xray / sing-box 入站与统计端口。</p><p>3x-ui / s-ui 自己的面板端口归各自。如果某个 xray / sing-box 端口其实由 3x-ui 或 s-ui 使用，在 config 的 <code>ports.owners</code> 里按端口指定：</p><pre>"ports": { "owners": { "10443": "3x-ui", "2052": "s-ui" } }</pre><p>外部进程的端口不在配置里时，可登记到 <code>ports.extra</code>：</p><pre>"ports": { "extra": [ { "port": 30580, "label": "3x-ui xray", "owner": "3x-ui" } ] }</pre>' },
   nginx: { title: 'nginx 站点', html: '<p><b>站点</b>：一个域名填根目录（静态网站）或反代 URL（博客）。<b>改写域名</b>：把上游页面里的域名替换成访问域名。</p><p><b>路径反代</b>：同一域名按路径分流，例：<code>/xray</code> → 127.0.0.1:55555（WebSocket 勾选），<code>/managerxui/</code> → 127.0.0.1:30580。</p><p><b>探测回落</b>：未知域名/直接 IP 的流量落到这个站点。</p><p>保存只写 config.json；点「操作」页 apply 才会写入 /etc/nginx/nginx.conf。页面的 nginx -t 测试的是预览配置。</p>' },
 };
+const HELP_EN = {
+  inbounds: { title: 'Inbounds', html: '<p>Inbounds are the entry points clients connect to. Common examples:</p><pre>VLESS + Reality + TCP + Vision (recommended)\nVLESS + TLS + WebSocket + path /ws\nTrojan + TLS</pre><p><code>tag</code> is the unique name; <code>listen</code> empty or 127.0.0.1 lets nginx forward; <code>port</code> is the core listener; <code>sni</code> is the TLS/Reality camouflage host; add clients under Clients.</p>' },
+  users: { title: 'Users', html: '<p>A user is the subscription subject: one user can span several inbounds and share one subscription, quota and expiry.</p><pre>name: bob\ninbounds: [xray-vless-reality, singbox-vless-ws-tls]\nexpireAt: 2027-06-01T00:00:00Z</pre><p>After saving, client links appear in the subscription output; expired or over-quota users are refused automatically.</p>' },
+  cores: { title: 'Cores & services', html: '<p><code>start / stop / restart</code> controls systemd directly and takes effect immediately, but may reset after a reboot.</p><p><code>Enable/disable config</code> controls whether uniproxy generates that core configuration. Disabled means no config is deployed.</p><p>Example: if Xray fails, use <code>restart</code> to inspect status, then return to Actions and apply.</p>' },
+  settings: { title: 'Settings', html: '<p>Values are written to config.json; saving validates but does not apply immediately. Common fields:</p><pre>website domain = nginx site domain (e.g. www.example.com)\ncertificate/private key = TLS paths\nnginx internal TLS = listen on 127.0.0.1 only</pre><p>The x-ui / s-ui domain and port are for reverse-proxying an existing 3x-ui / s-ui panel; leave them empty if unused. Empty values generate no proxy and reserve no port.</p>' },
+  ports: { title: 'Port ownership', html: '<p>By default every listener managed by uniproxy / u-ui belongs to <b>u-ui</b>: panel 8788, subscription 8787, nginx 80/443/8443, and xray / sing-box inbound and stats ports.</p><p>3x-ui / s-ui panel ports belong to their own owner. If an xray / sing-box port is actually used by 3x-ui or s-ui, set it in <code>ports.owners</code>:</p><pre>"ports": { "owners": { "10443": "3x-ui", "2052": "s-ui" } }</pre><p>For external processes not in the config, register them in <code>ports.extra</code>:</p><pre>"ports": { "extra": [ { "port": 30580, "label": "3x-ui xray", "owner": "3x-ui" } ] }</pre>' },
+  nginx: { title: 'nginx sites', html: '<p><b>Site</b>: a domain pointing at a root directory (static) or reverse-proxy URL (blog). <b>Rewrite domain</b>: replace the upstream host in responses with the public host.</p><p><b>Path proxy</b>: split one domain by path, e.g. <code>/xray</code> → 127.0.0.1:55555 (enable WebSocket), <code>/managerxui/</code> → 127.0.0.1:30580.</p><p><b>Fallback</b>: unknown domains and direct-IP traffic land on this site.</p><p>Saving writes config.json only; use Actions → apply to write /etc/nginx/nginx.conf. The nginx -t button tests the preview config.</p>' },
+};
 function showHelpById(key) {
-  const item = HELP[key];
+  const item = (lang === 'en' && HELP_EN[key]) || HELP[key];
   if (!item) return;
   const m = document.getElementById('helpModal');
   m.querySelector('.modal-title').textContent = item.title;
@@ -1975,13 +2549,18 @@ const langToggleBtn = document.getElementById('langToggle');
 if (langToggleBtn) langToggleBtn.onclick = function () {
   lang = lang === 'zh' ? 'en' : 'zh';
   try { localStorage.setItem('uui-lang', lang); } catch (e) { /* ignore */ }
-  applyLang();
+  location.reload();
 };
 applyTheme();
 applyLang();
+if (lang === 'en') {
+  scheduleTranslate();
+  new MutationObserver(function () { scheduleTranslate(); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+}
 setInterval(function () {
   const ov = document.getElementById('tab-overview');
   if (ov && ov.classList.contains('on')) loadSystem();
+  if (lang === 'en') scheduleTranslate();
 }, 1000);
 refresh();
 </script><div class="modal-backdrop" id="cmdModal" onclick="if(event.target===this)closeCmd()"><div class="cmd-box"><input id="cmdInput" type="text" placeholder="搜索页面或操作…" autocomplete="off"><div id="cmdList" class="cmd-list"></div><div class="cmd-foot">↑↓ 选择 · Enter 打开 · Esc 关闭 · Ctrl+K 唤起</div></div></div>

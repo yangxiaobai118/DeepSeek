@@ -21,6 +21,9 @@
 - expanded sing-box protocol support: Snell, ShadowTLS, AnyTLS, Naive, Hysteria,
   TUN, Cloudflared and Direct, including protocol-specific inbound fields,
   sing-box/Clash output and the applicable share-link formats.
+- complete English UI for the management panel: navigation, command palette,
+  tables, metrics, forms, modals, validation messages, help content and
+  confirmation dialogs; the language toggle persists across pages.
 
 ## 0.4.6
 

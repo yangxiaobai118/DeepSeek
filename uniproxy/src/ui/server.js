@@ -1505,8 +1505,8 @@ function loginPage(message, action) {
     '<div class="tools"><button type="button" id="langBtn">EN</button><button type="button" id="themeBtn">☀</button></div>' +
     '<div class="logo">U-UI</div><h1 id="title">欢迎回来</h1><p class="sub" id="subtitle">登录 U-UI 控制面板</p><div class="version">U-UI v' + version() + '</div>' +
     (message ? '<p class="err">' + message + '</p>' : '') +
-    '<label id="userLabel">用户名</label><input type="text" name="username" id="username" placeholder="请输入用户名" autofocus>' +
-    '<label id="passLabel">密码</label><input type="password" name="password" id="password" placeholder="请输入密码">' +
+    '<label id="userLabel">用户名</label><input type="text" name="username" id="username" placeholder="请输入用户名" autocomplete="username" autofocus>' +
+    '<label id="passLabel">密码</label><input type="password" name="password" id="password" placeholder="请输入密码" autocomplete="current-password">' +
     '<button class="submit" type="submit" id="submitBtn">登录</button></form>' +
     '<scr' + 'ipt>(function(){' +
     'var lang="zh";try{if(localStorage.getItem("uui-lang")==="en")lang="en";}catch(e){}' +

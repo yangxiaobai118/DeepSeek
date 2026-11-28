@@ -554,7 +554,7 @@ input[type=checkbox]{width:16px!important;height:16px!important;min-width:16px!i
   <div class="card"><h2>面板账号（管理员可增删改；其他账号建议只给只读）</h2><div id="accountTable"></div>
   <div class="page-toolbar" style="margin-top:12px;align-items:flex-end">
   <label class="inline">用户名<div class="input-with-btn"><input id="a_user" placeholder="3-32 位"><button type="button" id="randAccountName">随机</button></div></label>
-  <label class="inline">密码<div class="input-with-btn"><input id="a_pass" type="text" autocomplete="new-password" spellcheck="false"><button type="button" id="randAccountPass">随机</button></div></label>
+  <label class="inline">密码<div class="input-with-btn"><input id="a_pass" type="password" autocomplete="new-password" spellcheck="false"><button type="button" id="showAccountPass">显示</button><button type="button" id="randAccountPass">随机</button></div></label>
   <label class="inline">角色<select id="a_role"><option value="viewer">只读</option><option value="admin">管理员</option></select></label>
   <button class="act" id="addAccount">添加账号</button><span id="accMsg" class="muted"></span></div></div>
 </section>
@@ -562,7 +562,7 @@ input[type=checkbox]{width:16px!important;height:16px!important;min-width:16px!i
   <div class="inbound-box" style="max-width:520px">
     <div class="inbound-head"><strong id="accountModalTitle">修改密码</strong><button type="button" class="modal-close" onclick="closeAccountModal()">×</button></div>
     <div class="inbound-body">
-      <div class="form-grid"><label>新密码<div class="input-with-btn"><input id="accountNewPass" type="text" autocomplete="new-password" spellcheck="false"><button type="button" id="randAccountNewPass">随机</button></div></label></div>
+      <div class="form-grid"><label>新密码<div class="input-with-btn"><input id="accountNewPass" type="password" autocomplete="new-password" spellcheck="false"><button type="button" id="showAccountNewPass">显示</button><button type="button" id="randAccountNewPass">随机</button></div></label></div>
       <div id="accountPassMsg" class="muted" style="margin-top:10px;font-size:12px"></div>
     </div>
     <div class="modal-footer"><button type="button" class="ghost" onclick="closeAccountModal()">取消</button><button type="button" class="act" id="saveAccountPass">保存</button></div>
@@ -1221,6 +1221,7 @@ Object.assign(EN_TEXT, {
   "订阅服务未启用或没有可用订阅地址":"Subscription service disabled or no public URL",
   "复制":"Copy", "用户链接":"User links"
 });
+Object.assign(EN_TEXT, { "显示":"Show", "隐藏":"Hide" });
 function tr(key) { return (I18N[lang] && I18N[lang][key]) || key; }
 function fmtBytes(n) {
   if (!n) return '0 B';
@@ -2933,11 +2934,29 @@ async function saveAccountPass() {
   }
 }
 const randAccountName = document.getElementById('randAccountName');
-if (randAccountName) randAccountName.onclick = function () { document.getElementById('a_user').value = randomAccountName(); };
+if (randAccountName) randAccountName.onclick = function () {
+  document.getElementById('a_user').value = randomAccountName();
+  document.getElementById('accMsg').textContent = '';
+};
 const randAccountPass = document.getElementById('randAccountPass');
-if (randAccountPass) randAccountPass.onclick = function () { document.getElementById('a_pass').value = randomAccountPassword(); };
+if (randAccountPass) randAccountPass.onclick = function () {
+  document.getElementById('a_pass').value = randomAccountPassword();
+  document.getElementById('accMsg').textContent = '';
+};
+const showAccountPass = document.getElementById('showAccountPass');
+if (showAccountPass) showAccountPass.onclick = function () {
+  const input = document.getElementById('a_pass');
+  input.type = input.type === 'password' ? 'text' : 'password';
+  showAccountPass.textContent = input.type === 'password' ? (lang === 'en' ? 'Show' : '显示') : (lang === 'en' ? 'Hide' : '隐藏');
+};
 const randAccountNewPass = document.getElementById('randAccountNewPass');
 if (randAccountNewPass) randAccountNewPass.onclick = function () { document.getElementById('accountNewPass').value = randomAccountPassword(); };
+const showAccountNewPass = document.getElementById('showAccountNewPass');
+if (showAccountNewPass) showAccountNewPass.onclick = function () {
+  const input = document.getElementById('accountNewPass');
+  input.type = input.type === 'password' ? 'text' : 'password';
+  showAccountNewPass.textContent = input.type === 'password' ? (lang === 'en' ? 'Show' : '显示') : (lang === 'en' ? 'Hide' : '隐藏');
+};
 const saveAccountPassBtn = document.getElementById('saveAccountPass');
 if (saveAccountPassBtn) saveAccountPassBtn.onclick = saveAccountPass;
 
@@ -2957,17 +2976,28 @@ document.getElementById('addAccount').onclick = async function () {
   const msg = document.getElementById('accMsg');
   const userEl = document.getElementById('a_user');
   const passEl = document.getElementById('a_pass');
+  msg.textContent = '';
   if (!userEl.value.trim()) userEl.value = randomAccountName();
   if (!passEl.value.trim()) passEl.value = randomAccountPassword();
+  const createdPassword = passEl.value;
   const r = await api('POST', '/api/accounts', {
     username: userEl.value,
-    password: passEl.value,
+    password: createdPassword,
     role: document.getElementById('a_role').value,
   });
   if (r.status === 200) {
-    msg.textContent = (lang === 'en' ? 'Account added. Password: ' : '账号已添加。密码：') + passEl.value;
+    msg.innerHTML = (lang === 'en' ? 'Account added. New password: ' : '账号已添加。新密码：') + '<code>' + h(createdPassword) + '</code> ' +
+      '<button type="button" class="ghost" id="copyCreatedPass">' + (lang === 'en' ? 'Copy' : '复制') + '</button> ' +
+      '<button type="button" class="ghost" id="dismissCreatedPass">×</button>';
     msg.className = 'ok';
+    const copyBtn = document.getElementById('copyCreatedPass');
+    if (copyBtn) copyBtn.onclick = function () { copyText(createdPassword); copyBtn.textContent = lang === 'en' ? 'Copied' : '已复制'; };
+    const dismissBtn = document.getElementById('dismissCreatedPass');
+    if (dismissBtn) dismissBtn.onclick = function () { msg.textContent = ''; };
     userEl.value = '';
+    passEl.value = '';
+    passEl.type = 'password';
+    document.getElementById('showAccountPass').textContent = lang === 'en' ? 'Show' : '显示';
     await loadAccounts();
   } else {
     msg.textContent = r.data.error || '失败';

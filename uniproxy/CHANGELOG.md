@@ -37,9 +37,11 @@
   localized in the Chinese UI.
 - logs and config editor fill the viewport; settings use an auto-fit multi-column
   grid and checkboxes are normalized to 16px so they no longer dominate rows.
-- account creation gets random username/password buttons and keeps the generated
-  password visible; password changes use a modal with random/manual input and
-  no longer silently promote a viewer account to administrator.
+- account creation gets random username/password buttons and a one-time
+  password result with copy/dismiss; the password field is cleared after add,
+  uses proper password/new-password semantics and a show/hide toggle; password
+  changes use a modal with random/manual input and no longer silently promote a
+  viewer account to administrator.
 - inbounds get row action menus (export links/config, clone, clear clients,
   delete), an enable/disable switch, client counts and a richer client panel
   with copy-link, copy-credential, edit-credential and delete actions.

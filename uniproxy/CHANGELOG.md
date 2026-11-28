@@ -24,6 +24,11 @@
 - complete English UI for the management panel: navigation, command palette,
   tables, metrics, forms, modals, validation messages, help content and
   confirmation dialogs; the language toggle persists across pages.
+- u-ui version is shown in the sidebar and login page; a sidebar pin keeps it
+  expanded, and the dashboard loads server-side system/network history before
+  appending live samples.
+- menu update no longer inherits a stale UNIPROXY_VERSION pin, detects the
+  installed version and re-opens the new menu binary after updating.
 
 ## 0.4.6
 

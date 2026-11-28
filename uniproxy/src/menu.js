@@ -330,6 +330,9 @@ export async function installSystem(ctx) {
 function runInstaller(mirror) {
   return new Promise(function (resolve) {
     const env = Object.assign({}, process.env, { UNIPROXY_NO_MENU: '1' });
+    // Update always means latest: a pinned UNIPROXY_VERSION in the shell must
+    // not keep reinstalling the old release.
+    delete env.UNIPROXY_VERSION;
     if (mirror) env.UNIPROXY_MIRROR = mirror;
     const child = spawn('sh', ['-c', 'curl -fsSL --retry 3 --http1.1 ' + INSTALL_URL + ' | sh'], {
       stdio: 'inherit',
@@ -350,7 +353,37 @@ async function updateSystem(ctx) {
   ctx.io.print('正在下载并安装最新版本（完成后会重启面板服务）…');
   const result = await runInstaller(mirror);
   if (result.error) return ctx.io.print('更新失败: ' + result.error);
-  ctx.io.print(result.ok ? '更新完成' : ('更新失败: exit ' + result.code));
+  if (!result.ok) return ctx.io.print('更新失败: exit ' + result.code);
+  const installed = installedVersion();
+  ctx.io.print('更新完成' + (installed ? '（已安装 v' + installed + '）' : ''));
+  ctx.restart = true;
+}
+
+function installedVersion() {
+  const p = paths();
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(p.prefix, 'package.json'), 'utf8'));
+    if (pkg && pkg.version) return pkg.version;
+  } catch (e) { /* SEA install may not ship package.json */ }
+  try {
+    const bin = path.join(p.prefix, 'uniproxy');
+    if (!fs.existsSync(bin)) return '';
+    const res = spawnSync(bin, ['--version'], { encoding: 'utf8', timeout: 10000 });
+    const m = /uniproxy\s+(\S+)/.exec(String(res.stdout || '').trim());
+    return m ? m[1] : '';
+  } catch (e) { return ''; }
+}
+
+function restartMenuProcess() {
+  const p = paths();
+  const launcher = path.join(p.binDir, 'u-ui');
+  if (!fs.existsSync(launcher)) return Promise.resolve();
+  process.stdout.write('\n正在用新版本重新打开菜单…\n');
+  return new Promise(function (resolve) {
+    const child = spawn(launcher, ['menu'], { stdio: 'inherit' });
+    child.on('error', function () { resolve(); });
+    child.on('close', function () { process.exit(0); });
+  });
 }
 
 export async function runSetupItem(ctx) {
@@ -1001,6 +1034,11 @@ export async function runMenu(options = {}) {
       await item.run();
     } catch (e) {
       ctx.io.print('执行失败: ' + e.message);
+    }
+    if (ctx.restart) {
+      if (ctx.io.close) ctx.io.close();
+      await restartMenuProcess();
+      return;
     }
     if (ctx.quit) {
       if (ctx.io.close) ctx.io.close();

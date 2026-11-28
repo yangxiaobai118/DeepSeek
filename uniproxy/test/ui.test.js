@@ -229,6 +229,13 @@ test('u-ui: system stats and login appearance', async function () {
     assert.equal(typeof data.netDev.rx, 'number');
     assert.equal(typeof data.netDev.tx, 'number');
     assert.equal(typeof data.xray.threads, 'number');
+    const state = await (await fetch(inst.url + '/api/state', { headers: { cookie: auth.cookie } })).json();
+    assert.match(state.version, /^\d+\.\d+\.\d+/);
+    const hist = await (await fetch(inst.url + '/api/system/history?seconds=600', { headers: { cookie: auth.cookie } })).json();
+    assert.ok(Array.isArray(hist.points));
+    assert.ok(hist.points.length >= 1);
+    assert.equal(typeof hist.points[0].cpu, 'number');
+    assert.equal(typeof hist.points[0].rx, 'number');
   } finally {
     await inst.close();
     fs.rmSync(ctx.dir, { recursive: true, force: true });

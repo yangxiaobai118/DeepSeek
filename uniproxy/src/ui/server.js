@@ -22,6 +22,7 @@ import { runDoctor, formatDoctor } from '../doctor.js';
 import { buildPlan, formatPlan, applyPlan } from '../apply.js';
 import { normalizeBasePath } from '../util.js';
 import { readTextAsset } from '../assets.js';
+import { version } from '../version.js';
 
 const SESSION_COOKIE = 'uui_session';
 const CSRF_COOKIE = 'uui_csrf';
@@ -42,6 +43,61 @@ export function startUi(cfgPath, port = 8788, options = {}) {
   } catch (e) { /* config unreadable: root path */ }
   const BASE = basePath === '/' ? '' : basePath.replace(/\/$/, '');
   const cookiePath = BASE ? BASE + '/' : '/';
+  const historyFile = options.historyFile || path.join(path.dirname(abs), 'system-history.json');
+  const HISTORY_POINTS = 3600;
+  let history = [];
+  let historyLastNet = null;
+  let historySavedAt = 0;
+  try {
+    const saved = JSON.parse(fs.readFileSync(historyFile, 'utf8'));
+    if (Array.isArray(saved.points)) {
+      const cutoff = Date.now() - 3600 * 1000;
+      history = saved.points.filter(function (p) {
+        return p && Number.isFinite(Number(p.at)) && Number(p.at) >= cutoff;
+      }).slice(-HISTORY_POINTS);
+      const last = history[history.length - 1];
+      if (last) historyLastNet = { at: Number(last.at), rx: Number(last.netRx) || 0, tx: Number(last.netTx) || 0 };
+    }
+  } catch (e) { /* no history yet */ }
+  function saveHistory(force) {
+    const now = Date.now();
+    if (!force && now - historySavedAt < 10000) return;
+    historySavedAt = now;
+    try {
+      const tmp = historyFile + '.tmp';
+      fs.writeFileSync(tmp, JSON.stringify({ points: history }), { mode: 0o600 });
+      fs.renameSync(tmp, historyFile);
+    } catch (e) { /* read-only config dir */ }
+  }
+  function recordHistory() {
+    const s = systemStats();
+    const now = Date.now();
+    const nd = s.netDev || { rx: 0, tx: 0 };
+    let rx = 0;
+    let tx = 0;
+    if (historyLastNet && now > historyLastNet.at && nd.rx >= historyLastNet.rx && nd.tx >= historyLastNet.tx) {
+      const dt = Math.max(0.2, (now - historyLastNet.at) / 1000);
+      rx = Math.max(0, (nd.rx - historyLastNet.rx) / dt);
+      tx = Math.max(0, (nd.tx - historyLastNet.tx) / dt);
+    }
+    historyLastNet = { at: now, rx: nd.rx, tx: nd.tx };
+    history.push({
+      at: now,
+      cpu: s.cpuPct,
+      mem: s.mem.usedPct,
+      swap: s.swap ? s.swap.usedPct : 0,
+      disk: s.disk.usedPct,
+      rx: rx,
+      tx: tx,
+      netRx: nd.rx,
+      netTx: nd.tx,
+    });
+    if (history.length > HISTORY_POINTS) history.splice(0, history.length - HISTORY_POINTS);
+    saveHistory(false);
+  }
+  recordHistory();
+  const historyTimer = setInterval(recordHistory, 1000);
+  if (historyTimer.unref) historyTimer.unref();
 
   function pageHtml() {
     const html = readTextAsset('page.html', 'ui/page.html');
@@ -114,6 +170,11 @@ export function startUi(cfgPath, port = 8788, options = {}) {
 
     if (url.pathname === '/api/state' && req.method === 'GET') return json(res, 200, state(abs, cookies[CSRF_COOKIE], session.role, session.username));
     if (url.pathname === '/api/system' && req.method === 'GET') return json(res, 200, systemStats());
+    if (url.pathname === '/api/system/history' && req.method === 'GET') {
+      const seconds = Math.max(60, Math.min(3600, Number(url.searchParams.get('seconds') || 600)));
+      const since = Date.now() - seconds * 1000;
+      return json(res, 200, { points: history.filter(function (p) { return p.at >= since; }) });
+    }
     if (url.pathname === '/api/config') {
       if (req.method === 'GET') return json(res, 200, { json: fs.readFileSync(abs, 'utf8') });
       if (req.method === 'PUT') return saveConfig(req, res, abs);
@@ -244,7 +305,11 @@ export function startUi(cfgPath, port = 8788, options = {}) {
       resolve({
         server,
         url: 'http://' + host + ':' + server.address().port,
-        close: function () { return new Promise(function (done) { server.close(done); }); },
+        close: function () {
+          clearInterval(historyTimer);
+          saveHistory(true);
+          return new Promise(function (done) { server.close(done); });
+        },
       });
     });
   });
@@ -367,6 +432,7 @@ function state(cfgPath, csrf, role, username) {
     }),
     inbounds: allInbounds(c),
     subscriptions: subs.map(function (s) { return { name: s.name, token: s.token }; }),
+    version: version(),
     csrf: csrf || '',
     role: role || 'viewer',
     user: username || 'admin',
@@ -1327,7 +1393,8 @@ function loginPage(message, action) {
     '.logo::after{content:"";display:block;width:40px;height:3px;margin:8px auto 0;border-radius:2px;background:linear-gradient(90deg,#60a5fa,#1d4ed8)}' +
     'body.light .logo{background:linear-gradient(135deg,#6366f1,#ec4899);-webkit-background-clip:text;background-clip:text}' +
     'h1{font-size:32px;line-height:1.2;font-weight:700;text-align:center;margin:12px 0 6px;letter-spacing:.3px}' +
-    '.sub{text-align:center;font-size:13px;color:#ffffff8c;margin:0 0 22px}' +
+    '.sub{text-align:center;font-size:13px;color:#ffffff8c;margin:0 0 4px}' +
+    '.version{text-align:center;font-size:11px;color:#ffffff70;margin:0 0 20px;letter-spacing:.3px}' +
     'body.light .sub{color:#0000008c}body.ultra .sub{color:#ffffff70}' +
     'label{display:block;font-size:13px;font-weight:500;color:#ffffffd9;margin:16px 0 7px}' +
     'body.light label{color:#1f2430}' +
@@ -1343,7 +1410,7 @@ function loginPage(message, action) {
     '<div class="bg-blobs"></div><div class="bg-grid"></div>' +
     '<form class="card" method="post" action="' + (action || '/login') + '">' +
     '<div class="tools"><button type="button" id="langBtn">EN</button><button type="button" id="themeBtn">☀</button></div>' +
-    '<div class="logo">U-UI</div><h1 id="title">欢迎回来</h1><p class="sub" id="subtitle">登录 U-UI 控制面板</p>' +
+    '<div class="logo">U-UI</div><h1 id="title">欢迎回来</h1><p class="sub" id="subtitle">登录 U-UI 控制面板</p><div class="version">U-UI v' + version() + '</div>' +
     (message ? '<p class="err">' + message + '</p>' : '') +
     '<label id="userLabel">用户名</label><input type="text" name="username" id="username" placeholder="请输入用户名" autofocus>' +
     '<label id="passLabel">密码</label><input type="password" name="password" id="password" placeholder="请输入密码">' +

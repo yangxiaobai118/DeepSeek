@@ -24,7 +24,7 @@ export function generateLinkRecords(c, options = {}) {
     if (!block || block.enabled === false) continue;
     for (const ib of (block.inbounds || []).filter((x) => x.enabled !== false)) {
       const port = streamMode ? Number(c.ports.https) : Number(ib.port);
-      const clients = inboundClients(ib);
+      const clients = inboundClients(ib).filter((cl) => cl.enabled !== false);
       let chosen = clients;
       if (options.client != null) {
         chosen = clients.filter(

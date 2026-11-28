@@ -2475,12 +2475,12 @@ async function openClients(kind, tag) {
   const list = (r.data && r.data.clients) || [];
   currentClients = list;
   document.getElementById('clientsTitle').textContent = '客户端：' + kind + ' / ' + tag;
-  const rows = '<div class="clients-summary"><span>客户端 <b>' + list.length + '</b></span><span>凭据可用 <b>' + list.filter(function (c) { return c.credential; }).length + '</b></span></div>' +
+  const rows = '<div class="clients-summary"><span>客户端 <b>' + list.length + '</b></span><span>启用 <b>' + list.filter(function (c) { return c.enabled !== false; }).length + '</b></span><span>凭据可用 <b>' + list.filter(function (c) { return c.credential; }).length + '</b></span></div>' +
     (list.length
-      ? '<table><thead><tr><th>名称</th><th>凭据</th><th>Flow</th><th>用户状态</th><th>到期</th><th>用量/配额</th><th>操作</th></tr></thead><tbody>' +
+      ? '<table><thead><tr><th>启用</th><th>名称</th><th>凭据</th><th>Flow</th><th>备注</th><th>用户状态</th><th>到期</th><th>用量/配额</th><th>操作</th></tr></thead><tbody>' +
         list.map(c => {
           const user = (state.users || []).find(function (u) { return u.name === c.name; });
-          return '<tr><td>' + h(c.name) + '</td><td><code>' + h(c.credential) + '</code></td><td>' + h(c.flow || '-') + '</td>' +
+          return '<tr><td><input type="checkbox" class="client-enable" data-cname="' + h(c.name) + '"' + (c.enabled !== false ? ' checked' : '') + '></td><td>' + h(c.name) + '</td><td><code>' + h(c.credential) + '</code></td><td>' + h(c.flow || '-') + '</td><td>' + h(c.note || '-') + '</td>' +
           '<td>' + h(user ? user.status : '-') + '</td><td>' + h(user ? (user.expireAt || '-') : '-') + '</td><td>' + (user ? gb(user.usedBytes) + ' / ' + gb(user.dataLimitBytes) : '-') + '</td>' +
           '<td><button class="ghost" data-cact="link" data-cname="' + h(c.name) + '">复制链接</button> ' +
           '<button class="ghost" data-cact="cred" data-cname="' + h(c.name) + '">复制凭据</button> ' +
@@ -2492,11 +2492,15 @@ async function openClients(kind, tag) {
     '<div class="row" style="margin-top:12px"><label>名称<input id="c_name"></label>' +
     '<label>凭据<div class="input-with-btn"><input id="c_cred"><button type="button" id="randClientCred">随机</button></div></label>' +
     '<label>Flow<select id="c_flow"><option value="">none</option><option value="xtls-rprx-vision">xtls-rprx-vision</option></select></label>' +
+    '<label>备注<input id="c_note"></label><label class="inline" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="c_enabled" checked> 启用</label>' +
     '<button class="act" id="c_add">添加客户端</button><button class="ghost" id="c_cancel" style="display:none">取消编辑</button><span id="c_msg" class="muted"></span></div>';
   document.getElementById('c_name').readOnly = false;
   document.getElementById('c_add').onclick = function () { saveClient(kind, tag); };
   document.getElementById('c_cancel').onclick = function () { editingClient = ''; openClients(kind, tag); };
   document.getElementById('randClientCred').onclick = function () { document.getElementById('c_cred').value = randomPassword(); };
+  document.querySelectorAll('.client-enable').forEach(function (b) {
+    b.onchange = function () { toggleClientEnabled(kind, tag, b.dataset.cname, b.checked); };
+  });
   document.querySelectorAll('#clientsPanel [data-cact]').forEach(function (btn) {
     btn.onclick = function () {
       const name = btn.dataset.cname;
@@ -2508,6 +2512,12 @@ async function openClients(kind, tag) {
   });
 }
 
+async function toggleClientEnabled(kind, tag, name, enabled) {
+  const r = await api('PUT', '/api/inbounds/' + kind + '/' + encodeURIComponent(tag) + '/clients/' + encodeURIComponent(name), { enabled: !!enabled });
+  if (r.status !== 200) { alert(r.data.error || '更新失败'); await openClients(kind, tag); return; }
+  await refresh();
+  await openClients(kind, tag);
+}
 function editClient(name) {
   const c = currentClients.find(function (x) { return x.name === name; });
   if (!c) return;
@@ -2516,6 +2526,8 @@ function editClient(name) {
   document.getElementById('c_name').readOnly = true;
   document.getElementById('c_cred').value = c.credential || '';
   document.getElementById('c_flow').value = c.flow || '';
+  document.getElementById('c_note').value = c.note || '';
+  document.getElementById('c_enabled').checked = c.enabled !== false;
   document.getElementById('c_add').textContent = '保存修改';
   document.getElementById('c_cancel').style.display = '';
   document.getElementById('c_msg').textContent = '正在编辑 ' + name;
@@ -2534,12 +2546,14 @@ async function saveClient(kind, tag) {
   const name = document.getElementById('c_name').value.trim();
   const credential = document.getElementById('c_cred').value.trim();
   const flow = document.getElementById('c_flow').value;
+  const note = document.getElementById('c_note').value;
+  const enabled = document.getElementById('c_enabled').checked;
   const msg = document.getElementById('c_msg');
   if (!name) { msg.textContent = '名称必填'; msg.className = 'err'; return; }
   const url = '/api/inbounds/' + kind + '/' + encodeURIComponent(tag) + '/clients' + (editingClient ? '/' + encodeURIComponent(editingClient) : '');
   const r = editingClient
-    ? await api('PUT', url, { credential: credential, flow: flow })
-    : await api('POST', '/api/inbounds/' + kind + '/' + encodeURIComponent(tag) + '/clients', { name: name, credential: credential, flow: flow });
+    ? await api('PUT', url, { credential: credential, flow: flow, note: note, enabled: enabled })
+    : await api('POST', '/api/inbounds/' + kind + '/' + encodeURIComponent(tag) + '/clients', { name: name, credential: credential, flow: flow, note: note, enabled: enabled });
   if (r.status === 200) { editingClient = ''; await refresh(); await openClients(kind, tag); }
   else { msg.textContent = r.data.error || '失败'; msg.className = 'err'; }
 }

@@ -53,6 +53,9 @@
 - inbound page shows Xray per-inbound upload/download plus total cards, has a
   refresh-traffic action and export-all-links, and supports attach/detach
   users; client rows show the matching user status, expiry and quota.
+- clients get an enable switch and optional note; disabled clients are omitted
+  from Xray/sing-box configs and share links; client rows can be toggled and
+  edited in place.
 
 ## 0.4.6
 

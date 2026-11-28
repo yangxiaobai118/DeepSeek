@@ -923,7 +923,7 @@ function listClients(res, cfgPath, kind, tag) {
   const ib = findInboundRaw(raw, kind, tag);
   if (!ib) return json(res, 404, { error: 'inbound not found' });
   const clients = clientArray(kind, ib).map(function (c) {
-    return { name: c.name || c.email || '', credential: c.id || c.uuid || c.password || c.userkey || c.auth_str || '', flow: c.flow || '' };
+    return { name: c.name || c.email || '', credential: c.id || c.uuid || c.password || c.userkey || c.auth_str || '', flow: c.flow || '', enabled: c.enabled !== false, note: c.note || '' };
   });
   return json(res, 200, { kind: kind, tag: tag, clients: clients });
 }
@@ -959,6 +959,8 @@ function addClient(req, res, cfgPath, kind, tag) {
       if (kind === 'singbox') client.uuid = credential;
       else { client.id = credential; client.email = name; if (body.flow) client.flow = body.flow; }
     }
+    client.enabled = body.enabled !== false;
+    if (body.note) client.note = String(body.note);
     list.push(client);
     saveRaw(cfgPath, raw);
     return json(res, 200, { ok: true, client: client });
@@ -1008,19 +1010,23 @@ function updateClient(req, res, cfgPath, kind, tag, name) {
     const list = clientArray(kind, ib);
     const client = list.find(function (c) { return (c.name || c.email) === name; });
     if (!client) return json(res, 404, { error: 'client not found' });
-    const credential = String(body.credential || '').trim();
-    if (!credential) return json(res, 400, { error: 'credential is required' });
+    const credential = body.credential !== undefined ? String(body.credential).trim() : '';
     const protocol = ib.protocol || 'vless';
-    if (protocol === 'trojan') client.password = credential;
-    else if (protocol === 'snell') client.userkey = credential;
-    else if (protocol === 'shadowtls' || protocol === 'anytls') client.password = credential;
-    else if (protocol === 'naive') { client.username = client.username || name; client.password = credential; }
-    else if (protocol === 'hysteria') client.auth_str = credential;
-    else if (kind === 'singbox') client.uuid = credential;
-    else { client.id = credential; client.email = name; }
+    if (body.credential !== undefined) {
+      if (!credential) return json(res, 400, { error: 'credential is required' });
+      if (protocol === 'trojan') client.password = credential;
+      else if (protocol === 'snell') client.userkey = credential;
+      else if (protocol === 'shadowtls' || protocol === 'anytls') client.password = credential;
+      else if (protocol === 'naive') { client.username = client.username || name; client.password = credential; }
+      else if (protocol === 'hysteria') client.auth_str = credential;
+      else if (kind === 'singbox') client.uuid = credential;
+      else { client.id = credential; client.email = name; }
+    }
     if (body.flow !== undefined && kind === 'xray') {
       if (body.flow) client.flow = String(body.flow); else delete client.flow;
     }
+    if (body.enabled !== undefined) client.enabled = body.enabled !== false;
+    if (body.note !== undefined) { if (body.note) client.note = String(body.note); else delete client.note; }
     saveRaw(cfgPath, raw);
     return json(res, 200, { ok: true, client: client });
   });

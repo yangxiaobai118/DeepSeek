@@ -40,7 +40,7 @@ function buildInbound(ib, ctx) {
   if (ib.tcpKeepAlive) inbound.tcp_keep_alive = String(ib.tcpKeepAlive);
   if (ib.tcpKeepAliveInterval) inbound.tcp_keep_alive_interval = String(ib.tcpKeepAliveInterval);
 
-  const users = Array.isArray(ib.users) ? ib.users : ib.clients || [];
+  const users = (Array.isArray(ib.users) ? ib.users : ib.clients || []).filter((cl) => cl.enabled !== false);
 
   if (type === 'vless') {
     inbound.users = users.map((u) =>

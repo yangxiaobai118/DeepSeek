@@ -223,6 +223,10 @@ test('u-ui: clients, settings, stats and logs endpoints', async function () {
     raw = JSON.parse(fs.readFileSync(ctx.cfgPath, 'utf8'));
     const dave = raw.xray.inbounds.find(function (x) { return x.tag === 'xray-vless-reality'; }).clients.find(function (c) { return c.name === 'dave'; });
     assert.equal(dave.id, '11111111-2222-4333-8444-555555555555');
+    const offClient = await fetch(base + '/api/inbounds/xray/xray-vless-reality/clients/dave', { method: 'PUT', headers: headers, body: JSON.stringify({ enabled: false }) });
+    assert.equal(offClient.status, 200);
+    const afterOff = await (await fetch(base + '/api/inbounds/xray/xray-vless-reality/clients', { headers: { cookie: auth.cookie } })).json();
+    assert.equal(afterOff.clients.find(function (c) { return c.name === 'dave'; }).enabled, false);
 
     const removed = await fetch(base + '/api/inbounds/xray/xray-vless-reality/clients/dave', { method: 'DELETE', headers: headers });
     assert.equal(removed.status, 200);

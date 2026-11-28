@@ -74,7 +74,7 @@ function buildInbound(ib, ctx) {
 }
 
 function buildSettings(protocol, ib) {
-  const clients = Array.isArray(ib.clients) ? ib.clients : ib.users || [];
+  const clients = (Array.isArray(ib.clients) ? ib.clients : ib.users || []).filter((cl) => cl.enabled !== false);
   if (protocol === 'vless') {
     return {
       clients: clients.map((cl) =>

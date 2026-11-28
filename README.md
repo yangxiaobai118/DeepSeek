@@ -23,7 +23,7 @@ The installer detects the architecture, downloads the matching release asset (se
 **Pin a version** (append the tag number):
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/DeepSeek/feature/uniproxy/uniproxy/install.sh) 0.4.6
+bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/DeepSeek/feature/uniproxy/uniproxy/install.sh) 0.4.7
 ```
 
 **Dry run** — print the plan without touching the system:
@@ -71,11 +71,11 @@ In the menu choose **Setup wizard** (domain, ports, admin password — Enter kee
 
 ```bash
 # self-contained binary
-curl -fLO https://github.com/yangxiaobai118/DeepSeek/releases/download/uniproxy-v0.4.6/uniproxy-0.4.6-linux-x64
-install -m 0755 uniproxy-0.4.6-linux-x64 /usr/local/bin/uniproxy
+curl -fLO https://github.com/yangxiaobai118/DeepSeek/releases/download/uniproxy-v0.4.7/uniproxy-0.4.7-linux-x64
+install -m 0755 uniproxy-0.4.7-linux-x64 /usr/local/bin/uniproxy
 
 # or the npm package (needs Node.js >= 18)
-npm install -g https://github.com/yangxiaobai118/DeepSeek/releases/download/uniproxy-v0.4.6/uniproxy-0.4.6.tgz
+npm install -g https://github.com/yangxiaobai118/DeepSeek/releases/download/uniproxy-v0.4.7/uniproxy-0.4.7.tgz
 
 uniproxy init -c /etc/uniproxy/config.json
 uniproxy setup -c /etc/uniproxy/config.json --yes
@@ -168,7 +168,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/DeepSeek/featur
 固定版本 / 仅预览：
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/DeepSeek/feature/uniproxy/uniproxy/install.sh) 0.4.6
+bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/DeepSeek/feature/uniproxy/uniproxy/install.sh) 0.4.7
 UNIPROXY_DRY_RUN=1 bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/DeepSeek/feature/uniproxy/uniproxy/install.sh)
 ```
 

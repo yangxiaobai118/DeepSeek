@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.4.7
+
+### Added
+
+- u-ui visual alignment with 3x-ui: grey-blue dark palette, ultra-dark theme,
+  animated login background, 76px rail sidebar and a dashboard status/action bar.
+- responsive layouts for desktop, tablet and phone, including drawer navigation,
+  stacked cards, scrollable tables and full-width form rows.
+- dashboard system metrics: swap, TCP/UDP sockets, interface throughput and a
+  live 1-second network chart; Xray process stats are cached server-side.
+- command palette (Ctrl+K) and sidebar search for pages and quick actions.
+- inbound/user add and edit modals with cancel/close paths, dynamic protocol,
+  transport, security and Reality fields, plus random UUID/password buttons.
+- sing-box inbound options based on s-ui: TFO, multipath, UDP fragment/timeout,
+  detour, keepalive, Shadowsocks method/password, Hysteria2 bandwidth/obfs and
+  TUIC congestion/zero-RTT/auth fields.
+- compact page layouts for inbounds, settings, logs and nodes, with 3x-ui-style
+  table density and toolbar/button placement.
+
 ## 0.4.6
 
 ### Added

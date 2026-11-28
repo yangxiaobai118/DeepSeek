@@ -45,6 +45,9 @@
   with copy-link, copy-credential, edit-credential and delete actions.
 - nginx disables port-in-redirect in addition to absolute-redirect, so
   `/manageruui` can never redirect to the loopback-only `:8443` origin port.
+- user rows gain an enable switch and a links/details modal showing
+  Base64/sing-box/Clash subscription URLs plus each bound inbound's client
+  link; inbound rows show client counts and link to the client manager.
 
 ## 0.4.6
 

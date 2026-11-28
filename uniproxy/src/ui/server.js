@@ -187,6 +187,8 @@ export function startUi(cfgPath, port = 8788, options = {}) {
       if (req.method === 'PUT') return saveConfig(req, res, abs);
     }
     if (url.pathname === '/api/users' && req.method === 'POST') return createUser(req, res, abs);
+    const userLinksMatch = url.pathname.match(/^\/api\/users\/([^/]+)\/links$/);
+    if (userLinksMatch && req.method === 'GET') return userLinks(res, abs, decodeURIComponent(userLinksMatch[1]));
     const userMatch = url.pathname.match(/^\/api\/users\/(.+)$/);
     if (userMatch && req.method === 'PUT') return updateUser(req, res, abs, decodeURIComponent(userMatch[1]));
     if (userMatch && req.method === 'DELETE') return deleteUser(res, abs, decodeURIComponent(userMatch[1]));
@@ -535,6 +537,28 @@ function saveConfig(req, res, cfgPath) {
     if (check.errors.length) return json(res, 400, { error: 'validation failed', errors: check.errors });
     saveRaw(cfgPath, raw);
     return json(res, 200, { ok: true, warnings: check.warnings });
+  });
+}
+
+function userLinks(res, cfgPath, name) {
+  const c = derive(readRaw(cfgPath));
+  const records = generateLinkRecords(c).filter(function (r) { return r.client === name; });
+  const group = buildSubscriptions(c).find(function (s) { return s.name === name; });
+  const basePath = String((c.subscription && c.subscription.basePath) || '/sub/');
+  const publicBase = String((c.subscription && c.subscription.publicBase) || '');
+  const base = publicBase.replace(/\/$/, '') + basePath.replace(/\/?$/, '/');
+  return json(res, 200, {
+    name: name,
+    token: group ? group.token : (records[0] && records[0].token) || '',
+    links: group ? group.links : records.map(function (r) { return r.uri; }).filter(Boolean),
+    clients: records.map(function (r) { return { tag: r.tag, kind: r.kind, protocol: r.protocol, uri: r.uri, client: r.client }; }),
+    hasSingbox: Boolean(group && group.singbox),
+    hasClash: Boolean(group && group.clash),
+    urls: group ? {
+      links: base + group.token,
+      json: base + group.token + '/json',
+      clash: base + group.token + '/clash',
+    } : null,
   });
 }
 

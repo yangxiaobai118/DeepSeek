@@ -71,6 +71,14 @@ test('u-ui: auth, users, config and csrf', async function () {
     const badJson = await fetch(base + '/api/config', { method: 'PUT', headers: { cookie: auth.cookie, 'x-uui-csrf': auth.csrf, 'content-type': 'application/json' }, body: JSON.stringify({ json: '{' }) });
     assert.equal(badJson.status, 400);
 
+    const userLinks = await fetch(base + '/api/users/alice/links', { headers: { cookie: auth.cookie } });
+    assert.equal(userLinks.status, 200);
+    const userLinksJson = await userLinks.json();
+    assert.equal(userLinksJson.name, 'alice');
+    assert.ok(userLinksJson.token);
+    assert.ok(Array.isArray(userLinksJson.links));
+    assert.ok(userLinksJson.links.length >= 1);
+
     const removed = await fetch(base + '/api/users/alice', { method: 'DELETE', headers: { cookie: auth.cookie, 'x-uui-csrf': auth.csrf } });
     assert.equal(removed.status, 200);
   } finally {

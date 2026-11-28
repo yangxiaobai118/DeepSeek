@@ -44,7 +44,7 @@ u-ui **不接管内核**：它只改 `config.json`，再由 `apply` 下发并 `s
 | 证书 | 查看当前证书（subject/issuer/到期/SANs）；用 certbot 或 acme.sh 申请与续期，支持 webroot / standalone / DNS-01，可选 staging；命令以 argv 方式执行，不拼 shell |
 | 备份 | 列出自动备份（每次写配置都会生成 `.bak-<时间戳>`）与手动备份，可下载、恢复、删除；恢复前先校验并自动备份当前版本；支持粘贴 JSON 导入；**保留策略** `backups.keep`（默认 20，0 = 不清理）每次写入后自动裁剪 |
 | 账号 | 管理员增删改面板账号（管理员/只读）、重置密码；创建时支持随机用户名/密码并明文显示方便记录，改密为弹窗（随机或手动输入），修改密码不会改变角色；密码以 scrypt 哈希保存，删除/降级最后一个管理员会被拒绝 |
-| 用户 | 表格（状态/到期/配额/入站/订阅 token）+ 新增/编辑/删除 |
+| 用户 | 表格（启用开关/状态/到期/配额/入站）+ 新增/编辑/删除；"链接"弹窗显示 Base64 / sing-box / Clash 订阅地址和每个绑定入站的客户端链接 |
 | 配置 | `config.json` 原始文本编辑器，保存前跑 `validate`，写入前自动备份 |
 | 操作 | `validate` / `doctor` / `plan`（只预览）/ `apply`（需输入确认词） |
 
@@ -81,6 +81,7 @@ u-ui **不接管内核**：它只改 `config.json`，再由 `apply` 下发并 `s
 | GET | `/api/config` | 原始配置文本 |
 | PUT | `/api/config` | 保存配置（校验 + 备份 + 原子写） |
 | POST | `/api/users` | 新增用户 |
+| GET | `/api/users/:name/links` | 用户的客户端链接、Base64/sing-box/Clash 订阅地址 |
 | PUT | `/api/users/:name` | 修改用户 |
 | DELETE | `/api/users/:name` | 删除用户 |
 | GET/POST | `/api/inbounds` | 列出 / 新增入站（`kind` 为 `xray` 或 `singbox`） |

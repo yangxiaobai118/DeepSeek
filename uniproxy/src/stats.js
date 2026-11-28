@@ -30,6 +30,21 @@ export function parseXrayStatNames(list) {
   return users;
 }
 
+export function parseXrayInboundStats(list) {
+  const inbounds = {};
+  for (const entry of list || []) {
+    const parts = String(entry.name || '').split('>>>');
+    if (parts.length < 4 || parts[0] !== 'inbound' || parts[2] !== 'traffic') continue;
+    const tag = parts[1];
+    const dir = parts[3];
+    inbounds[tag] = inbounds[tag] || { upload: 0, download: 0 };
+    const value = Number(entry.value) || 0;
+    if (dir === 'uplink') inbounds[tag].upload += value;
+    else if (dir === 'downlink') inbounds[tag].download += value;
+  }
+  return inbounds;
+}
+
 export function parseClashConnections(json) {
   const users = {};
   for (const conn of (json && json.connections) || []) {
@@ -60,7 +75,7 @@ async function defaultFetchJson(url) {
 export async function collectStats(c, deps = {}) {
   const run = deps.run || defaultRun;
   const fetchJson = deps.fetchJson || defaultFetchJson;
-  const out = { xray: {}, singbox: {}, errors: [] };
+  const out = { xray: {}, xrayInbounds: {}, singbox: {}, errors: [] };
 
   if (c.xray && c.xray.enabled) {
     const apiPort = Number((c.xray && c.xray.apiPort) || 10085);
@@ -70,6 +85,7 @@ export async function collectStats(c, deps = {}) {
       if (res.ok) {
         const parsed = JSON.parse(res.output);
         out.xray = parseXrayStatNames(parsed.stat || parsed);
+        out.xrayInbounds = parseXrayInboundStats(parsed.stat || parsed);
       } else {
         out.errors.push('xray: ' + (res.output || res.error || 'query failed'));
       }

@@ -375,6 +375,11 @@ input[type=checkbox]{width:16px!important;height:16px!important;min-width:16px!i
 .user-link-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border)}
 .user-link-row span{flex:0 0 70px;font-size:12px;color:var(--muted)}
 .user-link-row code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+
+.inbound-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.inbound-stats>div{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.inbound-stats span{font-size:12px;color:var(--muted)}
+.inbound-stats b{font-size:20px;font-weight:600}
 </style></head><body>
 <aside class="sidebar" id="sidebar">
   <div class="brand"><div class="logo">U</div><div class="brand-text"><strong>U-UI</strong><span>uniproxy panel</span></div><button class="side-pin" id="sidePin" title="固定侧栏">📌</button><button class="side-close" id="sideClose" title="关闭菜单">×</button></div>
@@ -424,14 +429,23 @@ input[type=checkbox]{width:16px!important;height:16px!important;min-width:16px!i
   <div class="card"><h2>端口<button class="help" data-help="ports" title="帮助">?</button></h2><div id="ports"></div></div>
 </section>
 <section id="tab-inbounds">
+  <div class="inbound-stats" id="inboundStats">
+    <div><span>总上传</span><b id="inStatUp">-</b></div>
+    <div><span>总下载</span><b id="inStatDown">-</b></div>
+    <div><span>总用量</span><b id="inStatTotal">-</b></div>
+    <div><span>入站数量</span><b id="inStatCount">-</b></div>
+  </div>
   <div class="card">
-  <div class="page-toolbar"><button class="act" id="addInbound">+ 添加入站</button><input id="inboundSearch" placeholder="搜索 tag / 协议 / 端口"><span id="inboundCount" class="muted"></span></div>
+  <div class="page-toolbar"><button class="act" id="addInbound">+ 添加入站</button><button class="ghost" id="refreshInboundStats">刷新流量</button><button class="ghost" id="exportAllInboundLinks">导出全部链接</button><input id="inboundSearch" placeholder="搜索 tag / 协议 / 端口"><span id="inboundCount" class="muted"></span></div>
   <div id="inboundTable"></div></div>
   <div class="modal-backdrop" id="inboundModal" onclick="if(event.target===this)cancelInbound()">
     <div class="inbound-box">
       <div class="inbound-head"><strong id="inboundFormTitle">新增入站</strong><button type="button" class="modal-close" onclick="cancelInbound()">×</button></div>
       <div class="inbound-body" id="inboundForm"></div>
     </div>
+  </div>
+  <div class="modal-backdrop" id="attachUsersModal" onclick="if(event.target===this)closeAttachUsers()">
+    <div class="inbound-box" style="max-width:520px"><div class="inbound-head"><strong id="attachUsersTitle">绑定用户</strong><button type="button" class="modal-close" onclick="closeAttachUsers()">×</button></div><div class="inbound-body" id="attachUsersBody"></div><div class="modal-footer"><button type="button" class="ghost" onclick="closeAttachUsers()">取消</button><button type="button" class="act" id="saveAttachUsers">保存</button></div></div>
   </div>
   <div class="card" id="clientsCard" style="display:none"><h2 id="clientsTitle">客户端</h2><div id="clientsPanel"></div></div>
 </section>
@@ -1129,6 +1143,8 @@ Object.assign(EN_TEXT, {
   "按 unit 查看 journal": "View journal by unit"
 });
 EN_PATTERNS.push(
+  [/^绑定用户：(.*)$/, 'Bind users: $1'],
+  [/^解绑用户：(.*)$/, 'Unbind users: $1'],
   [/^删除 (.*) 的所有客户端？$/, 'Delete all clients for $1?'],
   [/^已复制 (\d+) 条客户端链接$/, 'Copied $1 client links'],
   [/^正在编辑 (.*)$/, 'Editing $1'],
@@ -1222,6 +1238,17 @@ Object.assign(EN_TEXT, {
   "复制":"Copy", "用户链接":"User links"
 });
 Object.assign(EN_TEXT, { "显示":"Show", "隐藏":"Hide" });
+Object.assign(EN_TEXT, {
+  "绑定用户":"Bind user", "解绑用户":"Unbind user", "请选择用户":"Select users",
+  "没有可绑定的用户":"No users available", "该入站没有绑定用户":"No users bound to this inbound",
+  "总上传":"Total upload", "总下载":"Total download", "总用量":"Total usage",
+  "入站数量":"Inbound count", "刷新流量":"Refresh traffic"
+});
+Object.assign(EN_TEXT, { "导出全部链接":"Export all links" });
+Object.assign(EN_TEXT, {
+  "上传":"Upload", "下载":"Download", "用户状态":"User status",
+  "用量/配额":"Usage / quota", "到期":"Expiry"
+});
 function tr(key) { return (I18N[lang] && I18N[lang][key]) || key; }
 function fmtBytes(n) {
   if (!n) return '0 B';
@@ -1506,7 +1533,7 @@ document.addEventListener('keydown', function (e) {
     e.preventDefault();
     openCmd();
   }
-  if (e.key === 'Escape') { closeCmd(); cancelInbound(); cancelEdit(); closeAccountModal(); closeUserLinks(); }
+  if (e.key === 'Escape') { closeCmd(); cancelInbound(); cancelEdit(); closeAccountModal(); closeUserLinks(); closeAttachUsers(); }
 });
 
 function renderDashboardBar() {
@@ -1641,21 +1668,46 @@ function renderPorts() {
   html += '</tbody></table>';
   document.getElementById('ports').innerHTML = html;
 }
+let inboundTraffic = {};
+let inboundStatsAt = 0;
+function renderInboundSummary() {
+  const values = Object.keys(inboundTraffic).map(function (k) { return inboundTraffic[k] || {}; });
+  const up = values.reduce(function (n, x) { return n + (Number(x.upload) || 0); }, 0);
+  const down = values.reduce(function (n, x) { return n + (Number(x.download) || 0); }, 0);
+  const set = function (id, value) { const el = document.getElementById(id); if (el) el.textContent = value; };
+  set('inStatUp', up ? gb(up) : '-');
+  set('inStatDown', down ? gb(down) : '-');
+  set('inStatTotal', (up + down) ? gb(up + down) : '-');
+  set('inStatCount', String(state.inbounds.length));
+}
+async function loadInboundStats(force) {
+  if (!force && Date.now() - inboundStatsAt < 20000) return;
+  const r = await api('GET', '/api/stats');
+  inboundStatsAt = Date.now();
+  if (r.status === 200) {
+    inboundTraffic = r.data.inbounds || {};
+    renderInbounds();
+  }
+}
 function renderInbounds() {
+  renderInboundSummary();
   const t = document.getElementById('inboundTable');
   const q = String((document.getElementById('inboundSearch') || {}).value || '').trim().toLowerCase();
   const list = state.inbounds.filter(function (ib) {
     return !q || (ib.kind + ' ' + ib.tag + ' ' + ib.protocol + ' ' + ib.port + ' ' + ib.network + ' ' + ib.security).toLowerCase().includes(q);
   });
   t.innerHTML = list.length
-    ? '<table><thead><tr><th>#</th><th>标签</th><th>启用</th><th>协议</th><th>监听</th><th>网络</th><th>安全</th><th>客户端</th><th>操作</th></tr></thead><tbody>' +
+    ? '<table><thead><tr><th>#</th><th>标签</th><th>启用</th><th>协议</th><th>监听</th><th>网络</th><th>安全</th><th>客户端</th><th>上传</th><th>下载</th><th>操作</th></tr></thead><tbody>' +
       list.map(function (ib, i) {
         return '<tr><td>' + (i + 1) + '</td><td><code>' + h(ib.tag) + '</code></td><td><input type="checkbox" class="inbound-enable" data-kind="' + h(ib.kind) + '" data-tag="' + h(ib.tag) + '"' + (ib.enabled !== false ? ' checked' : '') + '></td><td>' + h(ib.protocol) + '</td><td>' + h(ib.listen + ':' + ib.port) + '</td><td>' + h(ib.network) + '</td><td>' + h(ib.security) + '</td>' +
           '<td><button class="ghost" data-clients="1" data-kind="' + h(ib.kind) + '" data-tag="' + h(ib.tag) + '">' + (ib.clientCount || 0) + '</button></td>' +
+          '<td>' + gb(inboundTraffic[ib.tag] ? inboundTraffic[ib.tag].upload : 0) + '</td><td>' + gb(inboundTraffic[ib.tag] ? inboundTraffic[ib.tag].download : 0) + '</td>' +
           '<td class="row-actions-cell"><details class="row-menu"><summary title="菜单">⋯</summary><div class="row-menu-list">' +
           '<button type="button" data-in-act="links" data-kind="' + h(ib.kind) + '" data-tag="' + h(ib.tag) + '">导出链接</button>' +
           '<button type="button" data-in-act="config" data-kind="' + h(ib.kind) + '" data-tag="' + h(ib.tag) + '">复制入站配置</button>' +
           '<button type="button" data-in-act="edit" data-kind="' + h(ib.kind) + '" data-tag="' + h(ib.tag) + '">编辑</button>' +
+          '<button type="button" data-in-act="attach" data-kind="' + h(ib.kind) + '" data-tag="' + h(ib.tag) + '">绑定用户</button>' +
+          '<button type="button" data-in-act="detach" data-kind="' + h(ib.kind) + '" data-tag="' + h(ib.tag) + '">解绑用户</button>' +
           '<button type="button" data-in-act="clone" data-kind="' + h(ib.kind) + '" data-tag="' + h(ib.tag) + '">克隆</button>' +
           '<button type="button" class="danger" data-in-act="clear" data-kind="' + h(ib.kind) + '" data-tag="' + h(ib.tag) + '">删除所有客户端</button>' +
           '<button type="button" class="danger" data-in-act="delete" data-kind="' + h(ib.kind) + '" data-tag="' + h(ib.tag) + '">删除入站</button>' +
@@ -1676,6 +1728,8 @@ function renderInbounds() {
       if (b.dataset.inAct === 'links') return exportInboundLinks(kind, tag);
       if (b.dataset.inAct === 'config') return copyInboundConfig(kind, tag);
       if (b.dataset.inAct === 'edit') return editInbound(kind, tag);
+      if (b.dataset.inAct === 'attach') return openAttachUsers(kind, tag, 'attach');
+      if (b.dataset.inAct === 'detach') return openAttachUsers(kind, tag, 'detach');
       if (b.dataset.inAct === 'clone') return cloneInbound(kind, tag);
       if (b.dataset.inAct === 'clear') return deleteAllClients(kind, tag);
       if (b.dataset.inAct === 'delete') return delInbound(kind, tag);
@@ -1716,6 +1770,16 @@ async function copyInboundConfig(kind, tag) {
   await copyText(JSON.stringify(ib, null, 2));
   alert('入站配置已复制');
 }
+async function exportAllInboundLinks() {
+  const results = await Promise.all(state.inbounds.map(function (ib) {
+    return api('GET', '/api/inbounds/' + ib.kind + '/' + encodeURIComponent(ib.tag) + '/links');
+  }));
+  const uris = [];
+  results.forEach(function (r) { if (r.status === 200 && Array.isArray(r.data.links)) r.data.links.forEach(function (l) { if (l.uri) uris.push(l.uri); }); });
+  if (!uris.length) { alert('没有可导出的链接'); return; }
+  await copyText(uris.join('\n'));
+  alert((lang === 'en' ? 'Copied ' : '已复制 ') + uris.length + (lang === 'en' ? ' links' : ' 条链接'));
+}
 async function deleteAllClients(kind, tag) {
   if (!confirm('删除 ' + tag + ' 的所有客户端？')) return;
   const r = await api('DELETE', '/api/inbounds/' + kind + '/' + encodeURIComponent(tag) + '/clients');
@@ -1724,6 +1788,37 @@ async function deleteAllClients(kind, tag) {
     if (currentInbound && currentInbound.tag === tag) await openClients(kind, tag);
     alert('已删除');
   } else alert(r.data.error || '删除失败');
+}
+let attachTarget = null;
+function closeAttachUsers() {
+  const m = document.getElementById('attachUsersModal');
+  if (m) m.classList.remove('on');
+  attachTarget = null;
+}
+function openAttachUsers(kind, tag, action) {
+  attachTarget = { kind: kind, tag: tag, action: action };
+  const bound = state.users.filter(function (u) {
+    const has = (u.inbounds || []).includes(tag);
+    return action === 'attach' ? !has : has;
+  });
+  document.getElementById('attachUsersTitle').textContent = (action === 'attach' ? '绑定用户：' : '解绑用户：') + tag;
+  const body = bound.length
+    ? bound.map(function (u) {
+      return '<label class="inline" style="display:flex;gap:8px;align-items:center;padding:7px 0"><input type="checkbox" class="attach-user" value="' + h(u.name) + '"> ' + h(u.name) +
+        ' <span class="muted">' + h(u.status || '') + '</span></label>';
+    }).join('')
+    : '<div class="muted">' + (action === 'attach' ? '没有可绑定的用户' : '该入站没有绑定用户') + '</div>';
+  document.getElementById('attachUsersBody').innerHTML = body;
+  document.getElementById('attachUsersModal').classList.add('on');
+}
+async function saveAttachUsers() {
+  if (!attachTarget) return;
+  const users = Array.from(document.querySelectorAll('.attach-user:checked')).map(function (c) { return c.value; });
+  if (!users.length) { alert('请选择用户'); return; }
+  const r = await api('POST', '/api/inbounds/' + attachTarget.kind + '/' + encodeURIComponent(attachTarget.tag) + '/' + attachTarget.action, { users: users });
+  if (r.status !== 200) { alert(r.data.error || '失败'); return; }
+  closeAttachUsers();
+  await refresh();
 }
 function cloneInbound(kind, tag) {
   const ib = state.inbounds.find(function (x) { return x.kind === kind && x.tag === tag; });
@@ -2109,6 +2204,12 @@ async function delInbound(kind, tag) {
   if (r.status === 200) { editingInbound = null; inboundFormOpen = false; await refresh(); } else alert(r.data.error || '删除失败');
 }
 const addInboundBtn = document.getElementById('addInbound');
+const saveAttachUsersBtn = document.getElementById('saveAttachUsers');
+if (saveAttachUsersBtn) saveAttachUsersBtn.onclick = saveAttachUsers;
+const refreshInboundStatsBtn = document.getElementById('refreshInboundStats');
+if (refreshInboundStatsBtn) refreshInboundStatsBtn.onclick = function () { loadInboundStats(true); };
+const exportAllInboundLinksBtn = document.getElementById('exportAllInboundLinks');
+if (exportAllInboundLinksBtn) exportAllInboundLinksBtn.onclick = exportAllInboundLinks;
 if (addInboundBtn) addInboundBtn.onclick = function () {
   editingInbound = null;
   cloneDraft = null;
@@ -2360,6 +2461,7 @@ document.querySelectorAll('nav button').forEach(btn => {
     if (btn.dataset.tab === 'nodes') loadNodes();
     if (btn.dataset.tab === 'backups') loadBackups();
     if (btn.dataset.tab === 'accounts') loadAccounts();
+if (btn.dataset.tab === 'inbounds') loadInboundStats();
   };
 });
 let currentClients = [];
@@ -2375,12 +2477,16 @@ async function openClients(kind, tag) {
   document.getElementById('clientsTitle').textContent = '客户端：' + kind + ' / ' + tag;
   const rows = '<div class="clients-summary"><span>客户端 <b>' + list.length + '</b></span><span>凭据可用 <b>' + list.filter(function (c) { return c.credential; }).length + '</b></span></div>' +
     (list.length
-      ? '<table><thead><tr><th>名称</th><th>凭据</th><th>Flow</th><th>操作</th></tr></thead><tbody>' +
-        list.map(c => '<tr><td>' + h(c.name) + '</td><td><code>' + h(c.credential) + '</code></td><td>' + h(c.flow || '-') + '</td>' +
+      ? '<table><thead><tr><th>名称</th><th>凭据</th><th>Flow</th><th>用户状态</th><th>到期</th><th>用量/配额</th><th>操作</th></tr></thead><tbody>' +
+        list.map(c => {
+          const user = (state.users || []).find(function (u) { return u.name === c.name; });
+          return '<tr><td>' + h(c.name) + '</td><td><code>' + h(c.credential) + '</code></td><td>' + h(c.flow || '-') + '</td>' +
+          '<td>' + h(user ? user.status : '-') + '</td><td>' + h(user ? (user.expireAt || '-') : '-') + '</td><td>' + (user ? gb(user.usedBytes) + ' / ' + gb(user.dataLimitBytes) : '-') + '</td>' +
           '<td><button class="ghost" data-cact="link" data-cname="' + h(c.name) + '">复制链接</button> ' +
           '<button class="ghost" data-cact="cred" data-cname="' + h(c.name) + '">复制凭据</button> ' +
           '<button class="ghost" data-cact="edit" data-cname="' + h(c.name) + '">编辑</button> ' +
-          '<button class="ghost danger" data-cact="del" data-cname="' + h(c.name) + '">删除</button></td></tr>').join('') + '</tbody></table>'
+          '<button class="ghost danger" data-cact="del" data-cname="' + h(c.name) + '">删除</button></td></tr>';
+        }).join('') + '</tbody></table>'
       : '<div class="muted">该入站还没有显式客户端（凭据可由 server.secret 派生）</div>');
   document.getElementById('clientsPanel').innerHTML = rows +
     '<div class="row" style="margin-top:12px"><label>名称<input id="c_name"></label>' +
@@ -2451,6 +2557,7 @@ async function loadStats() {
     ? '<table><thead><tr><th>用户</th><th>上行</th><th>下行</th><th>合计</th></tr></thead><tbody>' +
       rows.map(x => '<tr><td>' + h(x.name) + '</td><td>' + gb(x.upload) + '</td><td>' + gb(x.download) + '</td><td>' + gb(x.upload + x.download) + '</td></tr>').join('') + '</tbody></table>'
     : '<div class="muted">没有采集到数据（内核未运行或统计接口不可用）</div>';
+  if (r.status === 200 && r.data && r.data.inbounds) { inboundTraffic = r.data.inbounds; renderInbounds(); }
   const errors = (r.data && r.data.errors) || [];
   document.getElementById('statsErrors').innerHTML = errors.length ? errors.map(e => '<div class="warn">' + h(e) + '</div>').join('') : '<span class="ok">(none)</span>';
 }

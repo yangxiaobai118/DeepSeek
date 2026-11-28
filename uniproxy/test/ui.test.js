@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { startUi } from '../src/ui/server.js';
-import { parseXrayStatNames, parseClashConnections, mergeUsage } from '../src/stats.js';
+import { parseXrayStatNames, parseXrayInboundStats, parseClashConnections, mergeUsage } from '../src/stats.js';
 import { shouldSend, markSent, alertsFromDoctor, alertsFromPorts } from '../src/alerts.js';
 import { buildCommand, validDomain, certStatus, providerAvailable } from '../src/certs.js';
 import { normalizeNodes, probeCommand, deployCommands, deploy, deployBatch, probeBatch, localChecksum } from '../src/nodes.js';
@@ -70,6 +70,15 @@ test('u-ui: auth, users, config and csrf', async function () {
 
     const badJson = await fetch(base + '/api/config', { method: 'PUT', headers: { cookie: auth.cookie, 'x-uui-csrf': auth.csrf, 'content-type': 'application/json' }, body: JSON.stringify({ json: '{' }) });
     assert.equal(badJson.status, 400);
+
+    const attached = await fetch(base + '/api/inbounds/xray/xray-vless-reality/attach', { method: 'POST', headers: { cookie: auth.cookie, 'x-uui-csrf': auth.csrf, 'content-type': 'application/json' }, body: JSON.stringify({ users: ['alice'] }) });
+    assert.equal(attached.status, 200);
+    assert.deepEqual(JSON.parse(fs.readFileSync(ctx.cfgPath, 'utf8')).users[0].inbounds, ['xray-vless-reality']);
+    const detached = await fetch(base + '/api/inbounds/xray/xray-vless-reality/detach', { method: 'POST', headers: { cookie: auth.cookie, 'x-uui-csrf': auth.csrf, 'content-type': 'application/json' }, body: JSON.stringify({ users: ['alice'] }) });
+    assert.equal(detached.status, 200);
+    assert.deepEqual(JSON.parse(fs.readFileSync(ctx.cfgPath, 'utf8')).users[0].inbounds, []);
+    const reattached = await fetch(base + '/api/inbounds/xray/xray-vless-reality/attach', { method: 'POST', headers: { cookie: auth.cookie, 'x-uui-csrf': auth.csrf, 'content-type': 'application/json' }, body: JSON.stringify({ users: ['alice'] }) });
+    assert.equal(reattached.status, 200);
 
     const userLinks = await fetch(base + '/api/users/alice/links', { headers: { cookie: auth.cookie } });
     assert.equal(userLinks.status, 200);
@@ -141,6 +150,12 @@ test('u-ui: inbound CRUD across both cores and core control', async function () 
 });
 
 test('stats: parse xray and clash counters, merge usage', function () {
+  const inbounds = parseXrayInboundStats([
+    { name: 'inbound>>>xray-vless-reality>>>traffic>>>uplink', value: 11 },
+    { name: 'inbound>>>xray-vless-reality>>>traffic>>>downlink', value: 22 },
+  ]);
+  assert.equal(inbounds['xray-vless-reality'].upload, 11);
+  assert.equal(inbounds['xray-vless-reality'].download, 22);
   const xray = parseXrayStatNames([
     { name: 'user>>>alice>>>traffic>>>uplink', value: '100' },
     { name: 'user>>>alice>>>traffic>>>downlink', value: '250' },

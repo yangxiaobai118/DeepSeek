@@ -50,6 +50,9 @@
 - user rows gain an enable switch and a links/details modal showing
   Base64/sing-box/Clash subscription URLs plus each bound inbound's client
   link; inbound rows show client counts and link to the client manager.
+- inbound page shows Xray per-inbound upload/download plus total cards, has a
+  refresh-traffic action and export-all-links, and supports attach/detach
+  users; client rows show the matching user status, expiry and quota.
 
 ## 0.4.6
 

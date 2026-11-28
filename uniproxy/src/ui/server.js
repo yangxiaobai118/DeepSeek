@@ -197,6 +197,8 @@ export function startUi(cfgPath, port = 8788, options = {}) {
 
     if (url.pathname === '/api/inbounds' && req.method === 'GET') return listInbounds(res, abs);
     if (url.pathname === '/api/inbounds' && req.method === 'POST') return createInbound(req, res, abs);
+    const userAttachMatch = url.pathname.match(/^\/api\/inbounds\/([a-z]+)\/([^/]+)\/(attach|detach)$/);
+    if (userAttachMatch && req.method === 'POST') return attachUsers(req, res, abs, userAttachMatch[1], decodeURIComponent(userAttachMatch[2]), userAttachMatch[3]);
     const linksMatch = url.pathname.match(/^\/api\/inbounds\/([a-z]+)\/([^/]+)\/links$/);
     if (linksMatch && req.method === 'GET') return inboundLinks(res, abs, linksMatch[1], decodeURIComponent(linksMatch[2]));
     const clientsMatch = url.pathname.match(/^\/api\/inbounds\/([a-z]+)\/([^/]+)\/clients(?:\/(.+))?$/);
@@ -829,7 +831,7 @@ function setCoreEnabled(req, res, cfgPath, kind) {
 async function statsState(res, cfgPath) {
   const c = derive(readRaw(cfgPath));
   const stats = await collectStats(c);
-  return json(res, 200, { rows: combineStats(stats), errors: stats.errors });
+  return json(res, 200, { rows: combineStats(stats), inbounds: stats.xrayInbounds || {}, errors: stats.errors });
 }
 
 async function syncStats(res, cfgPath) {
@@ -838,7 +840,7 @@ async function syncStats(res, cfgPath) {
   const stats = await collectStats(c);
   const changed = mergeUsage(raw.users || [], stats);
   if (changed) saveRaw(cfgPath, raw);
-  return json(res, 200, { ok: true, changed: changed, rows: combineStats(stats), errors: stats.errors });
+  return json(res, 200, { ok: true, changed: changed, rows: combineStats(stats), inbounds: stats.xrayInbounds || {}, errors: stats.errors });
 }
 
 function logView(res, url) {
@@ -960,6 +962,30 @@ function addClient(req, res, cfgPath, kind, tag) {
     list.push(client);
     saveRaw(cfgPath, raw);
     return json(res, 200, { ok: true, client: client });
+  });
+}
+
+function attachUsers(req, res, cfgPath, kind, tag, action) {
+  readJson(req, function (err, body) {
+    if (err) return json(res, 400, { error: err.message });
+    const raw = readRaw(cfgPath);
+    const ib = findInboundRaw(raw, kind, tag);
+    if (!ib) return json(res, 404, { error: 'inbound not found' });
+    const names = Array.isArray(body.users) ? body.users.map(String) : [];
+    if (!names.length) return json(res, 400, { error: 'users is required' });
+    if (!Array.isArray(raw.users)) raw.users = [];
+    for (const name of names) {
+      const user = raw.users.find(function (u) { return u.name === name; });
+      if (!user) continue;
+      const list = Array.isArray(user.inbounds) ? user.inbounds : [];
+      if (action === 'attach' && !list.includes(tag)) list.push(tag);
+      if (action === 'detach') user.inbounds = list.filter(function (t) { return t !== tag; });
+      else user.inbounds = list;
+    }
+    const check = validateConfig(derive(raw));
+    if (check.errors.length) return json(res, 400, { error: 'validation failed', errors: check.errors });
+    saveRaw(cfgPath, raw);
+    return json(res, 200, { ok: true });
   });
 }
 

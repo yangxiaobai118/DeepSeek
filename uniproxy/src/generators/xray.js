@@ -166,6 +166,9 @@ function buildStream(ib, ctx) {
         ? ib.reality.shortIds
         : [''],
       spiderX: ib.reality && ib.reality.spiderX,
+      maxTimeDiff: ib.reality && ib.reality.maxTimeDiff,
+      minClientVer: ib.reality && ib.reality.minClientVer,
+      maxClientVer: ib.reality && ib.reality.maxClientVer,
     });
   }
   return ss;

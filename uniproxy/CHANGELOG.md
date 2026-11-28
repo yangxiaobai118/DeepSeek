@@ -29,6 +29,12 @@
   appending live samples.
 - menu update no longer inherits a stale UNIPROXY_VERSION pin, detects the
   installed version and re-opens the new menu binary after updating.
+- Reality inbound editing now generates X25519 private/public keys and short
+  IDs, exposes fingerprint, SpiderX, max time difference and client version
+  bounds, and emits them in the Xray config.
+- inbounds can bind an existing user so the user's UUID/password is reused
+  instead of creating a separate first client; technical form labels are
+  localized in the Chinese UI.
 
 ## 0.4.6
 

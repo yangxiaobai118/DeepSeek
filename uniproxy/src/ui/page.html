@@ -1127,6 +1127,24 @@ Object.assign(EN_TEXT, {
 
 Object.assign(EN_TEXT, { "3-32 位": "3-32 characters", "深色": "Dark", "浅色": "Light", "超深色": "Ultra dark" });
 Object.assign(EN_TEXT, { "内核": "Core", "核心": "cores", "E-mail": "Email" });
+
+Object.assign(EN_TEXT, {
+  "TCP 快速打开": "TCP Fast Open", "TCP 多路径": "TCP Multi Path", "UDP 分片": "UDP fragment",
+  "TCP 保活": "TCP keep-alive", "保活间隔": "Keep-alive interval", "转发出口": "Detour",
+  "流控": "Flow", "目标": "Target", "服务器名称": "Server names", "私钥": "Private key",
+  "公钥": "Public key", "短 ID": "Short IDs", "gRPC 服务名": "gRPC service name",
+  "握手服务器": "Handshake server", "握手端口": "Handshake port", "通配 SNI": "Wildcard SNI",
+  "严格模式": "Strict mode", "v5 混淆": "v5 obfs", "v6 模式": "v6 mode",
+  "认证超时": "Auth timeout", "心跳": "Heartbeat", "协议栈": "Stack", "网络": "Network",
+  "预共享密钥 (PSK)": "Pre-shared key (PSK)", "混淆密码": "Obfs password", "标签": "Tag",
+  "生成": "Generate", "最大时间差 (ms)": "Max time diff (ms)"
+});
+
+Object.assign(EN_TEXT, {
+  "最小客户端版本": "Min client version", "最大客户端版本": "Max client version",
+  "指纹": "Fingerprint", "绑定已有用户": "Bind existing user",
+  "不绑定 / 新建客户端": "No binding / new client"
+});
 function tr(key) { return (I18N[lang] && I18N[lang][key]) || key; }
 function fmtBytes(n) {
   if (!n) return '0 B';
@@ -1553,7 +1571,7 @@ function renderInbounds() {
     return !q || (ib.kind + ' ' + ib.tag + ' ' + ib.protocol + ' ' + ib.port + ' ' + ib.network + ' ' + ib.security).toLowerCase().includes(q);
   });
   t.innerHTML = list.length
-    ? '<table><thead><tr><th>内核</th><th>tag</th><th>协议</th><th>监听</th><th>网络</th><th>安全</th><th>操作</th></tr></thead><tbody>' +
+    ? '<table><thead><tr><th>内核</th><th>标签</th><th>协议</th><th>监听</th><th>网络</th><th>安全</th><th>操作</th></tr></thead><tbody>' +
       list.map(ib => '<tr><td>' + h(ib.kind) + '</td><td><code>' + h(ib.tag) + '</code></td><td>' + h(ib.protocol) + '</td><td>' + h(ib.listen + ':' + ib.port) + '</td><td>' + h(ib.network) + '</td><td>' + h(ib.security) + '</td>' +
       '<td><button class="ghost" onclick="openClients(\'' + h(ib.kind) + '\',\'' + h(ib.tag) + '\')">客户端</button> <button class="ghost" onclick="editInbound(\'' + h(ib.kind) + '\',\'' + h(ib.tag) + '\')">编辑</button> <button class="ghost danger" onclick="delInbound(\'' + h(ib.kind) + '\',\'' + h(ib.tag) + '\')">删除</button></td></tr>').join('') + '</tbody></table>'
     : '<div class="muted">还没有入站</div>';
@@ -1584,6 +1602,13 @@ function randomPassword() {
     crypto.getRandomValues(b);
     return Array.from(b).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('');
   } catch (e) { return String(Date.now()) + Math.random().toString(16).slice(2, 10); }
+}
+function randomHex(bytes) {
+  try {
+    const b = new Uint8Array(bytes || 8);
+    crypto.getRandomValues(b);
+    return Array.from(b).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+  } catch (e) { return String(Date.now()).slice(-16); }
 }
 function pathNetwork(net) { return net === 'ws' || net === 'httpupgrade' || net === 'xhttp' || net === 'h2'; }
 function showEl(id, on) { const el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; }
@@ -1673,18 +1698,18 @@ function renderInboundForm(editable) {
     '<label id="i_sni_wrap">SNI<input id="i_sni" value="' + h(ib.sni || '') + '" placeholder="www.bing.com"></label>' +
     '</div><div class="form-grid" style="margin-top:12px">' +
     '<label id="i_path_wrap">路径<input id="i_path" value="' + h(ib.path || ib.wsPath || (net === 'ws' ? '/ws' : '/')) + '"></label>' +
-    '<label id="i_grpc_wrap">gRPC serviceName<input id="i_grpc" value="' + h(ib.grpcService || 'grpc') + '"></label>' +
+    '<label id="i_grpc_wrap">gRPC 服务名<input id="i_grpc" value="' + h(ib.grpcService || 'grpc') + '"></label>' +
     '<label id="i_xhttp_wrap">xhttp 模式<select id="i_xhttp"><option value="auto"' + (ib.xhttpMode === 'auto' ? ' selected' : '') + '>auto</option><option value="packet-up"' + (ib.xhttpMode === 'packet-up' ? ' selected' : '') + '>packet-up</option><option value="stream-up"' + (ib.xhttpMode === 'stream-up' ? ' selected' : '') + '>stream-up</option><option value="stream-one"' + (ib.xhttpMode === 'stream-one' ? ' selected' : '') + '>stream-one</option></select></label>' +
     '</div></div>' +
     '<div class="form-section" id="i_singbox_box"><div class="form-section-title">sing-box 监听选项</div><div class="form-grid">' +
-    '<label class="inline"><input type="checkbox" id="i_tfo" ' + (ib.tcpFastOpen ? 'checked' : '') + '><span>TCP Fast Open</span></label>' +
-    '<label class="inline"><input type="checkbox" id="i_multipath" ' + (ib.tcpMultiPath ? 'checked' : '') + '><span>TCP Multi Path</span></label>' +
-    '<label class="inline"><input type="checkbox" id="i_udpfrag" ' + (ib.udpFragment ? 'checked' : '') + '><span>UDP Fragment</span></label>' +
+    '<label class="inline"><input type="checkbox" id="i_tfo" ' + (ib.tcpFastOpen ? 'checked' : '') + '><span>TCP 快速打开</span></label>' +
+    '<label class="inline"><input type="checkbox" id="i_multipath" ' + (ib.tcpMultiPath ? 'checked' : '') + '><span>TCP 多路径</span></label>' +
+    '<label class="inline"><input type="checkbox" id="i_udpfrag" ' + (ib.udpFragment ? 'checked' : '') + '><span>UDP 分片</span></label>' +
     '<label class="inline"><input type="checkbox" id="i_nokeepalive" ' + (ib.disableTcpKeepAlive ? 'checked' : '') + '><span>禁用 TCP Keep Alive</span></label>' +
     '<label>UDP 超时<input id="i_udptimeout" value="' + h(ib.udpTimeout || '') + '" placeholder="5m"></label>' +
-    '<label>detour<input id="i_detour" value="' + h(ib.detour || '') + '" placeholder="direct"></label>' +
-    '<label>TCP Keep Alive<input id="i_tcpkeepalive" value="' + h(ib.tcpKeepAlive || '') + '" placeholder="5m"></label>' +
-    '<label>Keep Alive 间隔<input id="i_tcpkeepinterval" value="' + h(ib.tcpKeepAliveInterval || '') + '" placeholder="30s"></label>' +
+    '<label>转发出口<input id="i_detour" value="' + h(ib.detour || '') + '" placeholder="direct"></label>' +
+    '<label>TCP 保活<input id="i_tcpkeepalive" value="' + h(ib.tcpKeepAlive || '') + '" placeholder="5m"></label>' +
+    '<label>保活间隔<input id="i_tcpkeepinterval" value="' + h(ib.tcpKeepAliveInterval || '') + '" placeholder="30s"></label>' +
     '</div></div>' +
     '<div class="form-section" id="i_ss_box"><div class="form-section-title">Shadowsocks</div><div class="form-grid">' +
     '<label>加密方法<select id="i_ss_method">' + ['2022-blake3-aes-128-gcm','2022-blake3-aes-256-gcm','2022-blake3-chacha20-poly1305','aes-128-gcm','aes-256-gcm','chacha20-ietf-poly1305','none'].map(function (m) { return '<option value="' + m + '"' + ((ib.method || '2022-blake3-aes-128-gcm') === m ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select></label>' +
@@ -1694,55 +1719,62 @@ function renderInboundForm(editable) {
     '<label>上传 Mbps<input id="i_up" type="number" value="' + h(ib.upMbps || '') + '" placeholder="100"></label>' +
     '<label>下载 Mbps<input id="i_down" type="number" value="' + h(ib.downMbps || '') + '" placeholder="100"></label>' +
     '<label class="inline"><input type="checkbox" id="i_ignorebw" ' + (ib.ignoreClientBandwidth ? 'checked' : '') + '><span>忽略客户端带宽</span></label>' +
-    '<label>obfs 密码<div class="input-with-btn"><input id="i_obfs" value="' + h((ib.obfs && ib.obfs.password) || '') + '"><button type="button" id="randObfs">随机</button></div></label>' +
+    '<label>混淆密码<div class="input-with-btn"><input id="i_obfs" value="' + h((ib.obfs && ib.obfs.password) || '') + '"><button type="button" id="randObfs">随机</button></div></label>' +
     '</div></div>' +
     '<div class="form-section" id="i_tuic_box"><div class="form-section-title">TUIC</div><div class="form-grid">' +
     '<label>拥塞控制<select id="i_cc"><option value="">默认</option><option value="cubic"' + (ib.congestionControl === 'cubic' ? ' selected' : '') + '>cubic</option><option value="new_reno"' + (ib.congestionControl === 'new_reno' ? ' selected' : '') + '>new_reno</option><option value="bbr"' + (ib.congestionControl === 'bbr' ? ' selected' : '') + '>bbr</option></select></label>' +
     '<label class="inline"><input type="checkbox" id="i_zerortt" ' + (ib.zeroRttHandshake ? 'checked' : '') + '><span>Zero-RTT</span></label>' +
-    '<label>auth_timeout<input id="i_authtimeout" value="' + h(ib.authTimeout || '') + '" placeholder="3s"></label>' +
-    '<label>heartbeat<input id="i_heartbeat" value="' + h(ib.heartbeat || '') + '" placeholder="10s"></label>' +
+    '<label>认证超时<input id="i_authtimeout" value="' + h(ib.authTimeout || '') + '" placeholder="3s"></label>' +
+    '<label>心跳<input id="i_heartbeat" value="' + h(ib.heartbeat || '') + '" placeholder="10s"></label>' +
     '</div></div>' +
     '<div class="form-section" id="i_snell_box"><div class="form-section-title">Snell</div><div class="form-grid">' +
     '<label>版本<select id="i_snell_version"><option value="5"' + (String(ib.snellVersion || '5') === '5' ? ' selected' : '') + '>v5</option><option value="6"' + (String(ib.snellVersion) === '6' ? ' selected' : '') + '>v6</option></select></label>' +
-    '<label>PSK<div class="input-with-btn"><input id="i_snell_psk" value="' + h(ib.psk || '') + '"><button type="button" id="randSnellPsk">随机</button></div></label>' +
-    '<label>v5 obfs<select id="i_snell_obfs"><option value="">默认</option><option value="none"' + (ib.snellObfs === 'none' ? ' selected' : '') + '>none</option><option value="http"' + (ib.snellObfs === 'http' ? ' selected' : '') + '>http</option><option value="tls"' + (ib.snellObfs === 'tls' ? ' selected' : '') + '>tls</option></select></label>' +
-    '<label>v6 mode<select id="i_snell_mode"><option value="">默认</option><option value="default"' + (ib.snellMode === 'default' ? ' selected' : '') + '>default</option><option value="unshaped"' + (ib.snellMode === 'unshaped' ? ' selected' : '') + '>unshaped</option><option value="unsafe-raw"' + (ib.snellMode === 'unsafe-raw' ? ' selected' : '') + '>unsafe-raw</option></select></label>' +
+    '<label>预共享密钥 (PSK)<div class="input-with-btn"><input id="i_snell_psk" value="' + h(ib.psk || '') + '"><button type="button" id="randSnellPsk">随机</button></div></label>' +
+    '<label>v5 混淆<select id="i_snell_obfs"><option value="">默认</option><option value="none"' + (ib.snellObfs === 'none' ? ' selected' : '') + '>none</option><option value="http"' + (ib.snellObfs === 'http' ? ' selected' : '') + '>http</option><option value="tls"' + (ib.snellObfs === 'tls' ? ' selected' : '') + '>tls</option></select></label>' +
+    '<label>v6 模式<select id="i_snell_mode"><option value="">默认</option><option value="default"' + (ib.snellMode === 'default' ? ' selected' : '') + '>default</option><option value="unshaped"' + (ib.snellMode === 'unshaped' ? ' selected' : '') + '>unshaped</option><option value="unsafe-raw"' + (ib.snellMode === 'unsafe-raw' ? ' selected' : '') + '>unsafe-raw</option></select></label>' +
     '</div></div>' +
     '<div class="form-section" id="i_shadowtls_box"><div class="form-section-title">ShadowTLS</div><div class="form-grid">' +
     '<label>版本<select id="i_stls_version"><option value="1"' + (String(ib.shadowtlsVersion) === '1' ? ' selected' : '') + '>v1</option><option value="2"' + (String(ib.shadowtlsVersion) === '2' ? ' selected' : '') + '>v2</option><option value="3"' + (String(ib.shadowtlsVersion || '3') === '3' ? ' selected' : '') + '>v3</option></select></label>' +
     '<label>v2 密码<div class="input-with-btn"><input id="i_stls_password" value="' + h(ib.shadowtlsPassword || '') + '"><button type="button" id="randStlsPassword">随机</button></div></label>' +
-    '<label>handshake server<input id="i_stls_server" value="' + h(ib.shadowtlsHandshakeServer || 'www.bing.com') + '"></label>' +
-    '<label>handshake port<input id="i_stls_port" type="number" value="' + h(ib.shadowtlsHandshakePort || 443) + '"></label>' +
-    '<label>wildcard SNI<input id="i_stls_sni" value="' + h(ib.shadowtlsWildcardSni || '') + '"></label>' +
-    '<label class="inline"><input type="checkbox" id="i_stls_strict" ' + (ib.shadowtlsStrict ? 'checked' : '') + '><span>strict mode</span></label>' +
+    '<label>握手服务器<input id="i_stls_server" value="' + h(ib.shadowtlsHandshakeServer || 'www.bing.com') + '"></label>' +
+    '<label>握手端口<input id="i_stls_port" type="number" value="' + h(ib.shadowtlsHandshakePort || 443) + '"></label>' +
+    '<label>通配 SNI<input id="i_stls_sni" value="' + h(ib.shadowtlsWildcardSni || '') + '"></label>' +
+    '<label class="inline"><input type="checkbox" id="i_stls_strict" ' + (ib.shadowtlsStrict ? 'checked' : '') + '><span>严格模式</span></label>' +
     '</div></div>' +
     '<div class="form-section" id="i_hysteria_box"><div class="form-section-title">Hysteria</div><div class="form-grid">' +
     '<label>上传 Mbps<input id="i_hy_up" type="number" value="' + h(ib.upMbps || '') + '" placeholder="100"></label>' +
     '<label>下载 Mbps<input id="i_hy_down" type="number" value="' + h(ib.downMbps || '') + '" placeholder="100"></label>' +
-    '<label>obfs 密码<div class="input-with-btn"><input id="i_hy_obfs" value="' + h((ib.obfs && ib.obfs.password) || '') + '"><button type="button" id="randHyObfs">随机</button></div></label>' +
+    '<label>混淆密码<div class="input-with-btn"><input id="i_hy_obfs" value="' + h((ib.obfs && ib.obfs.password) || '') + '"><button type="button" id="randHyObfs">随机</button></div></label>' +
     '</div></div>' +
     '<div class="form-section" id="i_tun_box"><div class="form-section-title">TUN</div><div class="form-grid">' +
     '<label>接口名<input id="i_tun_if" value="' + h(ib.tunInterface || 'tun0') + '"></label>' +
     '<label>地址<input id="i_tun_addr" value="' + h(ib.tunAddress || '172.19.0.1/30') + '"></label>' +
     '<label>MTU<input id="i_tun_mtu" type="number" value="' + h(ib.tunMtu || 9000) + '"></label>' +
-    '<label>stack<select id="i_tun_stack"><option value="system"' + ((ib.tunStack || 'system') === 'system' ? ' selected' : '') + '>system</option><option value="gvisor"' + (ib.tunStack === 'gvisor' ? ' selected' : '') + '>gvisor</option><option value="mixed"' + (ib.tunStack === 'mixed' ? ' selected' : '') + '>mixed</option></select></label>' +
+    '<label>协议栈<select id="i_tun_stack"><option value="system"' + ((ib.tunStack || 'system') === 'system' ? ' selected' : '') + '>system</option><option value="gvisor"' + (ib.tunStack === 'gvisor' ? ' selected' : '') + '>gvisor</option><option value="mixed"' + (ib.tunStack === 'mixed' ? ' selected' : '') + '>mixed</option></select></label>' +
     '</div></div>' +
     '<div class="form-section" id="i_cloudflared_box"><div class="form-section-title">Cloudflared</div><div class="form-grid">' +
     '<label>token<input id="i_cf_token" value="' + h(ib.cloudflaredToken || '') + '"></label>' +
     '</div></div>' +
     '<div class="form-section" id="i_direct_box"><div class="form-section-title">Direct</div><div class="form-grid">' +
-    '<label>network<select id="i_direct_network"><option value="">默认</option><option value="tcp"' + (ib.directNetwork === 'tcp' ? ' selected' : '') + '>tcp</option><option value="udp"' + (ib.directNetwork === 'udp' ? ' selected' : '') + '>udp</option></select></label>' +
+    '<label>网络<select id="i_direct_network"><option value="">默认</option><option value="tcp"' + (ib.directNetwork === 'tcp' ? ' selected' : '') + '>tcp</option><option value="udp"' + (ib.directNetwork === 'udp' ? ' selected' : '') + '>udp</option></select></label>' +
     '</div></div>' +
     '<div class="form-section" id="i_reality_wrap"><div class="form-section-title">Reality</div><div class="form-grid">' +
-    '<label>dest<input id="i_rdest" value="' + h(r.dest || '') + '" placeholder="www.bing.com:443"></label>' +
-    '<label>serverNames<input id="i_rnames" value="' + h((r.serverNames || []).join(',')) + '" placeholder="www.bing.com"></label>' +
-    '<label>privateKey<input id="i_rkey" value="' + h(r.privateKey || '') + '"></label>' +
-    '<label>shortIds<input id="i_rsid" value="' + h((r.shortIds || []).join(',')) + '" placeholder="0123456789abcdef"></label>' +
+    '<label>目标<input id="i_rdest" value="' + h(r.dest || '') + '" placeholder="www.microsoft.com:443"></label>' +
+    '<label>服务器名称<input id="i_rnames" value="' + h((r.serverNames || []).join(',')) + '" placeholder="www.microsoft.com"></label>' +
+    '<label>私钥<div class="input-with-btn"><input id="i_rkey" value="' + h(r.privateKey || '') + '"><button type="button" id="genReality">生成</button></div></label>' +
+    '<label>公钥<input id="i_rpub" value="' + h(r.publicKey || '') + '" readonly></label>' +
+    '<label>短 ID<div class="input-with-btn"><input id="i_rsid" value="' + h((r.shortIds || []).join(',')) + '" placeholder="0123456789abcdef"><button type="button" id="randShort">随机</button></div></label>' +
+    '<label>指纹<select id="i_rfp">' + ['chrome','firefox','safari','ios','android','edge','random'].map(function (v) { return '<option value="' + v + '"' + ((ib.fingerprint || 'chrome') === v ? ' selected' : '') + '>' + v + '</option>'; }).join('') + '</select></label>' +
+    '<label>SpiderX<input id="i_rspx" value="' + h(r.spiderX || '') + '" placeholder="/"></label>' +
+    '<label>最大时间差 (ms)<input id="i_rtime" type="number" value="' + h(r.maxTimeDiff || 0) + '"></label>' +
+    '<label>最小客户端版本<input id="i_rminver" value="' + h(r.minClientVer || '') + '" placeholder="x.y.z"></label>' +
+    '<label>最大客户端版本<input id="i_rmaxver" value="' + h(r.maxClientVer || '') + '" placeholder="x.y.z"></label>' +
     '</div></div>' +
+    '<div class="form-section" id="i_binduser_wrap"><div class="form-section-title">绑定已有用户</div><div class="form-grid"><label>用户<select id="i_bind_user"><option value="">不绑定 / 新建客户端</option>' + (state.users || []).map(function (u) { return '<option value="' + h(u.name) + '">' + h(u.name) + '</option>'; }).join('') + '</select></label></div></div>' +
     (isEdit ? '' : '<div class="form-section" id="i_client_wrap"><div class="form-section-title">首个客户端</div><div class="form-grid">' +
       '<label>名称<input id="i_client_name" value="user1"></label>' +
       '<label><span id="i_cred_label">UUID</span><div class="input-with-btn"><input id="i_client_id" value="' + h((ib.protocol || 'vless') === 'trojan' ? randomPassword() : randomUuid()) + '"><button type="button" id="randCred" title="随机生成">随机</button></div></label>' +
-      '<label id="i_flow_wrap">flow<select id="i_flow"><option value="">none</option><option value="xtls-rprx-vision">xtls-rprx-vision</option></select></label>' +
+      '<label id="i_flow_wrap">流控<select id="i_flow"><option value="">none</option><option value="xtls-rprx-vision">xtls-rprx-vision</option></select></label>' +
       '</div></div>') +
     '<div class="modal-footer"><span id="inboundMsg" class="msg muted"></span><button type="button" class="ghost" id="cancelInboundBtn">取消</button><button type="button" class="act" id="saveInbound">' + (isEdit ? '保存修改' : '创建入站') + '</button></div>';
   document.getElementById('saveInbound').onclick = saveInbound;
@@ -1773,6 +1805,19 @@ function renderInboundForm(editable) {
   };
   const randObfs = document.getElementById('randObfs');
   if (randObfs) randObfs.onclick = function () { document.getElementById('i_obfs').value = randomPassword(); };
+  const genReality = document.getElementById('genReality');
+  if (genReality) genReality.onclick = async function () {
+    const r = await api('GET', '/api/crypto/x25519');
+    if (r.status !== 200) { alert(r.data.error || 'key generation failed'); return; }
+    document.getElementById('i_rkey').value = r.data.privateKey;
+    document.getElementById('i_rpub').value = r.data.publicKey;
+    const shortIds = document.getElementById('i_rsid');
+    if (!shortIds.value.trim()) shortIds.value = [r.data.shortId, randomHex(8), randomHex(8)].join(',');
+  };
+  const randShort = document.getElementById('randShort');
+  if (randShort) randShort.onclick = function () {
+    document.getElementById('i_rsid').value = [randomHex(8), randomHex(8), randomHex(8)].join(',');
+  };
   const ssMethod = document.getElementById('i_ss_method');
   if (ssMethod) ssMethod.onchange = function () { const r = document.getElementById('randSs'); if (r) r.click(); };
   syncInboundFields();
@@ -1802,9 +1847,16 @@ function collectInbound() {
     realityDest: document.getElementById('i_rdest') ? document.getElementById('i_rdest').value.trim() : '',
     realityServerNames: document.getElementById('i_rnames') ? document.getElementById('i_rnames').value.trim() : '',
     realityPrivateKey: document.getElementById('i_rkey') ? document.getElementById('i_rkey').value.trim() : '',
+    realityPublicKey: document.getElementById('i_rpub') ? document.getElementById('i_rpub').value.trim() : '',
     realityShortIds: document.getElementById('i_rsid') ? document.getElementById('i_rsid').value.trim() : '',
+    realityFingerprint: document.getElementById('i_rfp') ? document.getElementById('i_rfp').value : '',
+    realitySpiderX: document.getElementById('i_rspx') ? document.getElementById('i_rspx').value.trim() : '',
+    realityMaxTimeDiff: document.getElementById('i_rtime') ? document.getElementById('i_rtime').value : '',
+    realityMinClientVer: document.getElementById('i_rminver') ? document.getElementById('i_rminver').value.trim() : '',
+    realityMaxClientVer: document.getElementById('i_rmaxver') ? document.getElementById('i_rmaxver').value.trim() : '',
     clientName: clientName ? clientName.value.trim() : '',
     clientId: clientId ? clientId.value.trim() : '',
+    bindUser: document.getElementById('i_bind_user') ? document.getElementById('i_bind_user').value : '',
     flow: flow ? flow.value : '',
     tcpFastOpen: !!(document.getElementById('i_tfo') && document.getElementById('i_tfo').checked),
     tcpMultiPath: !!(document.getElementById('i_multipath') && document.getElementById('i_multipath').checked),
@@ -1854,14 +1906,28 @@ async function saveInbound() {
   if (!body.tag) { msg.textContent = 'tag 必填'; msg.className = 'msg err'; return; }
   const clientBody = { name: body.clientName, credential: body.clientId };
   if (body.flow) clientBody.flow = body.flow;
+  const bindUser = body.bindUser || '';
+  const inboundTag = body.tag;
   delete body.clientName;
   delete body.clientId;
+  delete body.bindUser;
   delete body.flow;
   const r = editingInbound
     ? await api('PUT', '/api/inbounds/' + editingInbound.kind + '/' + encodeURIComponent(editingInbound.tag), body)
     : await api('POST', '/api/inbounds', body);
   if (r.status !== 200) { msg.textContent = (r.data.error || '失败') + (r.data.errors ? ': ' + r.data.errors.join('; ') : ''); msg.className = 'msg err'; return; }
-  if (!editingInbound && clientBody.name && ['vless', 'vmess', 'trojan', 'hysteria2', 'tuic', 'snell', 'shadowtls', 'anytls', 'naive', 'hysteria'].includes(body.protocol)) {
+  if (bindUser) {
+    const user = (state.users || []).find(function (u) { return u.name === bindUser; });
+    if (user) {
+      const inbounds = Array.from(new Set((user.inbounds || []).concat([inboundTag])));
+      const u = await api('PUT', '/api/users/' + encodeURIComponent(user.name), {
+        name: user.name, inbounds: inbounds, expireAt: user.expireAt || '',
+        dataLimitBytes: user.dataLimitBytes || 0, enabled: user.enabled !== false,
+        note: user.note || '', uuid: user.uuid || '', password: user.password || '',
+      });
+      if (u.status !== 200) msg.textContent = '入站已创建，但绑定用户失败：' + (u.data.error || u.status);
+    }
+  } else if (!editingInbound && clientBody.name && ['vless', 'vmess', 'trojan', 'hysteria2', 'tuic', 'snell', 'shadowtls', 'anytls', 'naive', 'hysteria'].includes(body.protocol)) {
     const c = await api('POST', '/api/inbounds/' + body.kind + '/' + encodeURIComponent(body.tag) + '/clients', clientBody);
     if (c.status !== 200) msg.textContent = '入站已创建，但首个客户端失败：' + (c.data.error || c.status);
   }
@@ -2421,7 +2487,7 @@ async function loadNodes() {
   const list = (r.data && r.data.nodes) || [];
   window.__nodes = list;
   const rows = list.length
-    ? '<table><thead><tr><th>id</th><th>host</th><th>user</th><th>分组</th><th>远端配置</th><th>最近探测</th><th>操作</th></tr></thead><tbody>' +
+    ? '<table><thead><tr><th>ID</th><th>主机</th><th>用户</th><th>分组</th><th>远端配置</th><th>最近探测</th><th>操作</th></tr></thead><tbody>' +
       list.map(function (n) {
         const last = n.last ? (n.last.ok ? 'ok @ ' + n.last.at : 'failed @ ' + n.last.at) : '未探测';
         return '<tr><td>' + h(n.id) + '</td><td>' + h(n.host + ':' + n.port) + '</td><td>' + h(n.user) + '</td><td>' + h(n.group || 'default') + '</td><td><code>' + h(n.configPath) + '</code></td><td class="muted">' + h(last) + '</td>' +

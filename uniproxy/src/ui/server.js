@@ -170,6 +170,12 @@ export function startUi(cfgPath, port = 8788, options = {}) {
 
     if (url.pathname === '/api/state' && req.method === 'GET') return json(res, 200, state(abs, cookies[CSRF_COOKIE], session.role, session.username));
     if (url.pathname === '/api/system' && req.method === 'GET') return json(res, 200, systemStats());
+    if (url.pathname === '/api/crypto/x25519' && req.method === 'GET') {
+      const pair = crypto.generateKeyPairSync('x25519');
+      const priv = pair.privateKey.export({ format: 'der', type: 'pkcs8' }).subarray(-32).toString('base64url');
+      const pub = pair.publicKey.export({ format: 'der', type: 'spki' }).subarray(-32).toString('base64url');
+      return json(res, 200, { privateKey: priv, publicKey: pub, shortId: crypto.randomBytes(8).toString('hex') });
+    }
     if (url.pathname === '/api/system/history' && req.method === 'GET') {
       const seconds = Math.max(60, Math.min(3600, Number(url.searchParams.get('seconds') || 600)));
       const since = Date.now() - seconds * 1000;
@@ -684,8 +690,14 @@ function normalizeInbound(body) {
       dest: String(body.realityDest || ''),
       serverNames: String(body.realityServerNames || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean),
       privateKey: String(body.realityPrivateKey || ''),
+      publicKey: String(body.realityPublicKey || ''),
       shortIds: String(body.realityShortIds || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean),
+      spiderX: String(body.realitySpiderX || ''),
+      maxTimeDiff: Number(body.realityMaxTimeDiff) || 0,
+      minClientVer: String(body.realityMinClientVer || ''),
+      maxClientVer: String(body.realityMaxClientVer || ''),
     };
+    if (body.realityFingerprint) out.fingerprint = String(body.realityFingerprint);
   }
   return out;
 }

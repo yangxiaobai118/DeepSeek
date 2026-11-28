@@ -236,6 +236,12 @@ test('u-ui: system stats and login appearance', async function () {
     assert.ok(hist.points.length >= 1);
     assert.equal(typeof hist.points[0].cpu, 'number');
     assert.equal(typeof hist.points[0].rx, 'number');
+    const keypair = await (await fetch(inst.url + '/api/crypto/x25519', { headers: { cookie: auth.cookie } })).json();
+    assert.equal(typeof keypair.privateKey, 'string');
+    assert.equal(typeof keypair.publicKey, 'string');
+    assert.ok(keypair.privateKey.length > 20);
+    assert.ok(keypair.publicKey.length > 20);
+    assert.match(keypair.shortId, /^[0-9a-f]{16}$/);
   } finally {
     await inst.close();
     fs.rmSync(ctx.dir, { recursive: true, force: true });

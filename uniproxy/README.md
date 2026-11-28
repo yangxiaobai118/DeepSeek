@@ -15,14 +15,14 @@ bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/DeepSeek/featur
 Pin a version or preview the plan:
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/DeepSeek/feature/uniproxy/uniproxy/install.sh) 0.4.7
+bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/DeepSeek/feature/uniproxy/uniproxy/install.sh) 0.5.0
 UNIPROXY_DRY_RUN=1 bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/DeepSeek/feature/uniproxy/uniproxy/install.sh)
 ```
 
 ### npm / tarball (Node.js >= 18)
 
 ```bash
-npm install -g https://github.com/yangxiaobai118/DeepSeek/releases/download/uniproxy-v0.4.7/uniproxy-0.4.7.tgz
+npm install -g https://github.com/yangxiaobai118/DeepSeek/releases/download/uniproxy-v0.5.0/uniproxy-0.5.0.tgz
 uniproxy init -c config.json
 uniproxy setup -c config.json --yes
 uniproxy validate -c config.json

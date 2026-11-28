@@ -2,7 +2,7 @@
 # uniproxy one-line installer
 #
 #   bash <(curl -Ls https://raw.githubusercontent.com/yangxiaobai118/DeepSeek/feature/uniproxy/uniproxy/install.sh)
-#   bash <(curl -Ls .../install.sh) 0.4.7          # pin a release
+#   bash <(curl -Ls .../install.sh) 0.5.0          # pin a release
 #   UNIPROXY_DRY_RUN=1 bash <(curl -Ls .../install.sh)   # print the plan only
 #   UNIPROXY_MODE=js bash <(curl -Ls .../install.sh)      # JS bundle, needs Node >= 18
 #   UNIPROXY_MIRROR=https://ghfast.top/ bash <(curl -Ls .../install.sh)

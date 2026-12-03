@@ -36,6 +36,14 @@ window.__ModuleLoader__.load({
       chooseRepo: 'Choose repository',
       chooseBranch: 'Choose branch',
       taskPickerHint: 'Only this task uses this repository and branch. Binding only needs your GitHub account.',
+      repoRowLabel: 'Repository',
+      branchRowLabel: 'Branch',
+      currentTask: 'Current task',
+      noRepoSelected: 'No repository selected',
+      searchRepos: 'Search repositories',
+      noTaskRepos: 'No repositories match.',
+      noTaskBranches: 'No branches are available.',
+      taskBack: 'Back',
       taskPickerError: 'GitHub repositories could not be loaded.',
       connect: 'Bind account',
       disconnect: 'Disconnect',
@@ -142,6 +150,14 @@ window.__ModuleLoader__.load({
       chooseRepo: '选择仓库',
       chooseBranch: '选择分支',
       taskPickerHint: '只有当前任务使用这个仓库和分支；绑定只需要 GitHub 账户。',
+      repoRowLabel: '仓库',
+      branchRowLabel: '分支',
+      currentTask: '当前任务',
+      noRepoSelected: '尚未选择仓库',
+      searchRepos: '搜索仓库',
+      noTaskRepos: '没有匹配的仓库。',
+      noTaskBranches: '没有可用的分支。',
+      taskBack: '返回',
       taskPickerError: '无法加载 GitHub 仓库。',
       connect: '绑定账户',
       disconnect: '断开连接',
@@ -256,19 +272,40 @@ window.__ModuleLoader__.load({
 .ghp-menuItem { display: block; width: 100%; padding: 6px 10px; border: 0; border-radius: var(--dsw-radius-xs); background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 1.5; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .ghp-menuItem:hover, .ghp-menuItem:focus-visible { background: var(--dsw-alias-interactive-bg-hover); }
 .ghp-menuItem[data-selected='true'] { color: var(--dsw-alias-link); font-weight: 500; }
-.ghp-taskButton { display: inline-flex; align-items: center; gap: 6px; max-width: 180px; height: 28px; padding: 0 8px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 11px; line-height: 1; cursor: pointer; }
+.ghp-taskButton { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 28px; padding: 0; border: 0.5px solid transparent; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; }
 .ghp-taskButton:not(:disabled):hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
 .ghp-taskButton:disabled { opacity: 0.55; cursor: default; }
 .ghp-taskButton:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 2px; }
-.ghp-taskLabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ghp-taskBackdrop { position: fixed; inset: 0; z-index: 70; background: transparent; }
-.ghp-taskMenu { box-sizing: border-box; position: fixed; z-index: 80; display: flex; flex-direction: column; gap: 10px; width: min(320px, calc(100vw - 24px)); max-height: min(420px, calc(100vh - 24px)); overflow: auto; padding: 12px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22); }
-.ghp-taskMenuHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.ghp-taskMenu { box-sizing: border-box; position: fixed; z-index: 80; display: flex; flex-direction: column; width: min(272px, calc(100vw - 20px)); max-height: min(420px, calc(100vh - 20px)); overflow: hidden; padding: 6px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22); }
+.ghp-taskMenuHead { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 2px 6px; }
+.ghp-taskMenuHeadMain { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.ghp-taskMenuBack, .ghp-taskMenuClose { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--dsw-radius-xs); background: transparent; color: var(--dsw-alias-label-tertiary); font: inherit; font-size: 16px; line-height: 1; cursor: pointer; }
+.ghp-taskMenuBack:hover, .ghp-taskMenuClose:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.ghp-taskMenuBack:focus-visible, .ghp-taskMenuClose:focus-visible, .ghp-taskMenuRow:focus-visible, .ghp-taskMenuOption:focus-visible, .ghp-taskMenuSearch:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 1px; }
 .ghp-taskMenuTitleWrap { min-width: 0; }
-.ghp-taskMenuTitle { font-size: 13px; font-weight: 600; line-height: 1.5; color: var(--dsw-alias-label-primary); }
-.ghp-taskMenuClose { flex: none; padding: 0 6px; height: 24px; border: 0; border-radius: var(--dsw-radius-xs); background: transparent; color: var(--dsw-alias-label-tertiary); font: inherit; font-size: 12px; cursor: pointer; }
-.ghp-taskMenuClose:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
-.ghp-taskMenu .ghp-select { width: 100%; }
+.ghp-taskMenuTitle { font-size: 12px; font-weight: 600; line-height: 1.5; color: var(--dsw-alias-label-primary); }
+.ghp-taskMenuAccount { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; line-height: 1.4; color: var(--dsw-alias-label-tertiary); }
+.ghp-taskMenuRow { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-primary); font: inherit; text-align: left; cursor: pointer; }
+.ghp-taskMenuRow:not(:disabled):hover { background: var(--dsw-alias-interactive-bg-hover); }
+.ghp-taskMenuRow:disabled { opacity: 0.55; cursor: default; }
+.ghp-taskMenuRowIcon, .ghp-taskMenuRowChevron { display: inline-flex; flex: none; color: var(--dsw-alias-label-tertiary); }
+.ghp-taskMenuRowText { display: flex; flex: 1; flex-direction: column; gap: 1px; min-width: 0; }
+.ghp-taskMenuRowLabel { font-size: 10px; line-height: 1.4; color: var(--dsw-alias-label-tertiary); }
+.ghp-taskMenuRowValue { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 1.5; }
+.ghp-taskMenuFooter { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; padding: 7px 8px; border-top: 0.5px solid var(--dsw-alias-border-l2); font-size: 10px; line-height: 1.4; color: var(--dsw-alias-label-tertiary); }
+.ghp-taskMenuFooterValue { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 178px; color: var(--dsw-alias-label-secondary); }
+.ghp-taskMenuSearch { height: 30px; margin: 1px 4px 4px; padding: 0 9px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; }
+.ghp-taskMenuList { display: flex; flex-direction: column; gap: 1px; max-height: 264px; overflow: auto; padding: 1px; }
+.ghp-taskMenuOption { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.ghp-taskMenuOption:not(:disabled):hover { background: var(--dsw-alias-interactive-bg-hover); }
+.ghp-taskMenuOption[data-selected='true'] { color: var(--dsw-alias-link); }
+.ghp-taskMenuOptionIcon { display: inline-flex; flex: none; color: var(--dsw-alias-label-tertiary); }
+.ghp-taskMenuOption[data-selected='true'] .ghp-taskMenuOptionIcon { color: inherit; }
+.ghp-taskMenuOptionText { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ghp-taskMenuOptionCheck { display: inline-flex; flex: none; color: var(--dsw-alias-link); }
+.ghp-taskMenuEmpty { margin: 0; padding: 12px 8px; font-size: 11px; line-height: 1.5; color: var(--dsw-alias-label-tertiary); text-align: center; }
+.ghp-taskMenuError { margin: 2px 6px; font-size: 11px; line-height: 1.5; color: var(--dsw-alias-state-error-primary, #c0392b); }
 .ghp-hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--dsw-alias-label-tertiary); }
 .ghp-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .ghp-btn { display: inline-flex; align-items: center; justify-content: center; height: 30px; padding: 0 12px; border: 0.5px solid transparent; border-radius: var(--dsw-radius-sm); font: inherit; font-size: 13px; line-height: 1; cursor: pointer; }
@@ -388,6 +425,47 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * Small filled 16px icon from one path.
+     * @param {string} path - SVG path.
+     * @returns {import('react').ReactElement} inline SVG icon.
+     */
+    function menuIcon(path) {
+      return h('svg', {
+        width: 14,
+        height: 14,
+        viewBox: '0 0 16 16',
+        fill: 'currentColor',
+        'aria-hidden': true,
+        style: { display: 'block', flex: 'none' },
+      }, h('path', { d: path }))
+    }
+
+    /** @returns {import('react').ReactElement} repository icon. */
+    function repoIcon() {
+      return menuIcon('M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8ZM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.087a.25.25 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2Z')
+    }
+
+    /** @returns {import('react').ReactElement} branch icon. */
+    function branchIcon() {
+      return menuIcon('M9.5 3.25a2.25 2.25 0 1 1 3 2.122V6A2.5 2.5 0 0 1 10 8.5H6a1 1 0 0 0-1 1v1.128a2.251 2.251 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.5 0v1.836A2.493 2.493 0 0 1 6 7h4a1 1 0 0 0 1-1v-.628A2.25 2.25 0 0 1 9.5 3.25Zm-6 0a.75.75 0 1 0 1.5 0 .75.75 0 0 0-1.5 0Zm8.25-.75a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5ZM4.25 12a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Z')
+    }
+
+    /** @returns {import('react').ReactElement} right chevron icon. */
+    function chevronIcon() {
+      return menuIcon('m6.22 3.22 4.56 4.56a.75.75 0 0 1 0 1.06l-4.56 4.56a.749.749 0 1 1-1.06-1.06L8.69 8 5.16 4.47a.749.749 0 1 1 1.06-1.06Z')
+    }
+
+    /** @returns {import('react').ReactElement} check icon. */
+    function checkIcon() {
+      return menuIcon('M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 1 1 1.06-1.06L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z')
+    }
+
+    /** @returns {import('react').ReactElement} back arrow icon. */
+    function backIcon() {
+      return menuIcon('M7.78 3.22a.75.75 0 0 1 0 1.06L4.06 8l3.72 3.72a.749.749 0 1 1-1.06 1.06L2.47 8.53a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z')
+    }
+
+    /**
      * Decode standard base64 into bytes.
      * @param {string} base64 - encoded text.
      * @returns {Uint8Array} decoded bytes.
@@ -479,6 +557,8 @@ window.__ModuleLoader__.load({
           const [login, setLogin] = React.useState('')
           const [menuOpen, setMenuOpen] = React.useState(false)
           const [menuPoint, setMenuPoint] = React.useState({ left: 12, bottom: 72 })
+          const [view, setView] = React.useState('main')
+          const [repoFilter, setRepoFilter] = React.useState('')
           const buttonRef = React.useRef(null)
 
           const effective = target ?? fallback
@@ -505,6 +585,8 @@ window.__ModuleLoader__.load({
             async function refresh() {
               setReady(false)
               setMenuOpen(false)
+              setView('main')
+              setRepoFilter('')
               setError('')
               try {
                 const statusView = await call('status', {})
@@ -573,6 +655,8 @@ window.__ModuleLoader__.load({
               setMenuOpen(false)
               return
             }
+            setView('main')
+            setRepoFilter('')
             const rect = buttonRef.current?.getBoundingClientRect?.()
             const viewportWidth = typeof window?.innerWidth === 'number' ? window.innerWidth : 360
             const viewportHeight = typeof window?.innerHeight === 'number' ? window.innerHeight : 640
@@ -599,6 +683,8 @@ window.__ModuleLoader__.load({
                 const view = await call('session_target', { sessionId, repo: nextRepo, branch: nextBranch })
                 setTarget(view?.target ?? null)
                 await loadBranches(nextRepo)
+                setView('main')
+                setRepoFilter('')
               } catch (failure) {
                 setError(failure instanceof Error ? failure.message : String(failure))
               } finally {
@@ -615,6 +701,7 @@ window.__ModuleLoader__.load({
               try {
                 const view = await call('session_target', { sessionId, repo: repoFull, branch: nextBranch })
                 setTarget(view?.target ?? null)
+                setView('main')
               } catch (failure) {
                 setError(failure instanceof Error ? failure.message : String(failure))
               } finally {
@@ -630,7 +717,118 @@ window.__ModuleLoader__.load({
           }
           const branchOptions = branches.slice()
           if (branch !== '' && !branchOptions.includes(branch)) branchOptions.unshift(branch)
-          const repoLabel = login === '' ? t('taskRepo') : login
+          const filter = repoFilter.trim().toLowerCase()
+          const filteredRepos = filter === ''
+            ? repoOptions
+            : repoOptions.filter((entry) => entry.fullName.toLowerCase().includes(filter))
+          const menuTitle = view === 'repos' ? t('chooseRepo') : view === 'branches' ? t('chooseBranch') : t('taskRepo')
+          const menuHead = h('div', { className: 'ghp-taskMenuHead' },
+            h('div', { className: 'ghp-taskMenuHeadMain' },
+              view === 'main'
+                ? null
+                : h('button', {
+                    type: 'button',
+                    className: 'ghp-taskMenuBack',
+                    title: t('taskBack'),
+                    'aria-label': t('taskBack'),
+                    onClick: () => { setView('main'); setRepoFilter('') },
+                  }, backIcon()),
+              h('div', { className: 'ghp-taskMenuTitleWrap' },
+                h('div', { className: 'ghp-taskMenuTitle' }, menuTitle),
+                view === 'main' && login !== ''
+                  ? h('div', { className: 'ghp-taskMenuAccount' }, `@${login}`)
+                  : null,
+              ),
+            ),
+            h('button', {
+              type: 'button',
+              className: 'ghp-taskMenuClose',
+              title: t('close'),
+              'aria-label': t('close'),
+              onClick: () => { setMenuOpen(false) },
+            }, '×'),
+          )
+          const mainPanel = h(React.Fragment, null,
+            h('button', {
+              type: 'button',
+              className: 'ghp-taskMenuRow',
+              onClick: () => { setView('repos') },
+            },
+              h('span', { className: 'ghp-taskMenuRowIcon' }, repoIcon()),
+              h('span', { className: 'ghp-taskMenuRowText' },
+                h('span', { className: 'ghp-taskMenuRowLabel' }, t('repoRowLabel')),
+                h('span', { className: 'ghp-taskMenuRowValue' }, repoFull === '' ? t('chooseRepo') : repoFull),
+              ),
+              h('span', { className: 'ghp-taskMenuRowChevron' }, chevronIcon()),
+            ),
+            h('button', {
+              type: 'button',
+              className: 'ghp-taskMenuRow',
+              disabled: repoFull === '',
+              onClick: () => { if (repoFull !== '') setView('branches') },
+            },
+              h('span', { className: 'ghp-taskMenuRowIcon' }, branchIcon()),
+              h('span', { className: 'ghp-taskMenuRowText' },
+                h('span', { className: 'ghp-taskMenuRowLabel' }, t('branchRowLabel')),
+                h('span', { className: 'ghp-taskMenuRowValue' }, branch === '' ? t('chooseBranch') : branch),
+              ),
+              h('span', { className: 'ghp-taskMenuRowChevron' }, chevronIcon()),
+            ),
+            h('div', { className: 'ghp-taskMenuFooter' },
+              h('span', { className: 'ghp-taskMenuFooterLabel' }, t('currentTask')),
+              h('span', {
+                className: 'ghp-taskMenuFooterValue',
+                title: repoFull === '' ? t('noRepoSelected') : `${repoFull}${branch === '' ? '' : ` · ${branch}`}`,
+              }, repoFull === '' ? t('noRepoSelected') : `${repoFull}${branch === '' ? '' : ` · ${branch}`}`),
+            ),
+          )
+          const reposPanel = h(React.Fragment, null,
+            h('input', {
+              className: 'ghp-taskMenuSearch',
+              type: 'search',
+              placeholder: t('searchRepos'),
+              'aria-label': t('searchRepos'),
+              value: repoFilter,
+              disabled: busy,
+              onChange: (event) => { setRepoFilter(event.target.value) },
+            }),
+            h('div', { className: 'ghp-taskMenuList' },
+              filteredRepos.length === 0
+                ? h('p', { className: 'ghp-taskMenuEmpty' }, t('noTaskRepos'))
+                : filteredRepos.map((entry) => h('button', {
+                    key: entry.fullName,
+                    type: 'button',
+                    className: 'ghp-taskMenuOption',
+                    'data-selected': entry.fullName === repoFull ? 'true' : undefined,
+                    disabled: busy,
+                    onClick: () => chooseRepo(entry.fullName),
+                  },
+                    h('span', { className: 'ghp-taskMenuOptionIcon' }, repoIcon()),
+                    h('span', { className: 'ghp-taskMenuOptionText' }, entry.fullName),
+                    entry.fullName === repoFull ? h('span', { className: 'ghp-taskMenuOptionCheck' }, checkIcon()) : null,
+                  )),
+            ),
+          )
+          const branchesPanel = h(React.Fragment, null,
+            repoFull === ''
+              ? h('p', { className: 'ghp-taskMenuEmpty' }, t('chooseRepo'))
+              : h('div', { className: 'ghp-taskMenuList' },
+                  branchOptions.length === 0
+                    ? h('p', { className: 'ghp-taskMenuEmpty' }, t('noTaskBranches'))
+                    : branchOptions.map((name) => h('button', {
+                        key: name,
+                        type: 'button',
+                        className: 'ghp-taskMenuOption',
+                        'data-selected': name === branch ? 'true' : undefined,
+                        disabled: busy,
+                        onClick: () => chooseBranch(name),
+                      },
+                        h('span', { className: 'ghp-taskMenuOptionIcon' }, branchIcon()),
+                        h('span', { className: 'ghp-taskMenuOptionText' }, name),
+                        name === branch ? h('span', { className: 'ghp-taskMenuOptionCheck' }, checkIcon()) : null,
+                      )),
+                ),
+          )
           return h(React.Fragment, null,
             h('button', {
               ref: buttonRef,
@@ -639,17 +837,14 @@ window.__ModuleLoader__.load({
               disabled: busy,
               'aria-haspopup': 'dialog',
               'aria-expanded': menuOpen,
-              'aria-label': t('taskRepo'),
+              'aria-label': login === '' ? t('taskRepo') : `${t('taskRepo')} @${login}`,
               title: error !== ''
                 ? error
                 : repoFull === ''
                   ? t('chooseRepo')
                   : `${repoFull}${branch === '' ? '' : ` · ${branch}`}`,
               onClick: toggleMenu,
-            },
-              octocatIcon(),
-              h('span', { className: 'ghp-taskLabel' }, repoLabel),
-            ),
+            }, octocatIcon()),
             menuOpen
               ? h('div', { className: 'ghp-taskBackdrop', 'aria-hidden': true, onClick: () => { setMenuOpen(false) } })
               : null,
@@ -657,48 +852,12 @@ window.__ModuleLoader__.load({
               ? h('div', {
                   className: 'ghp-taskMenu',
                   role: 'dialog',
-                  'aria-label': t('taskRepo'),
+                  'aria-label': menuTitle,
                   style: { left: menuPoint.left, bottom: menuPoint.bottom },
                 },
-                  h('div', { className: 'ghp-taskMenuHead' },
-                    h('div', { className: 'ghp-taskMenuTitleWrap' },
-                      h('div', { className: 'ghp-taskMenuTitle' }, t('taskRepo')),
-                      h('div', { className: 'ghp-hint' }, repoFull === '' ? t('chooseRepo') : repoFull),
-                    ),
-                    h('button', {
-                      type: 'button',
-                      className: 'ghp-taskMenuClose',
-                      onClick: () => { setMenuOpen(false) },
-                    }, t('close')),
-                  ),
-                  h('label', { className: 'ghp-field' },
-                    h('span', { className: 'ghp-label' }, t('taskRepo')),
-                    h('select', {
-                      className: 'ghp-select',
-                      value: repoFull,
-                      disabled: busy,
-                      'aria-label': t('taskRepo'),
-                      onChange: (event) => chooseRepo(event.target.value),
-                    },
-                      h('option', { value: '' }, t('chooseRepo')),
-                      repoOptions.map((entry) => h('option', { key: entry.fullName, value: entry.fullName }, entry.fullName)),
-                    ),
-                  ),
-                  h('label', { className: 'ghp-field' },
-                    h('span', { className: 'ghp-label' }, t('taskBranch')),
-                    h('select', {
-                      className: 'ghp-select',
-                      value: branch,
-                      disabled: busy || repoFull === '',
-                      'aria-label': t('taskBranch'),
-                      onChange: (event) => chooseBranch(event.target.value),
-                    },
-                      h('option', { value: '' }, t('chooseBranch')),
-                      branchOptions.map((name) => h('option', { key: name, value: name }, name)),
-                    ),
-                  ),
-                  error === '' ? null : h('p', { className: 'ghp-error' }, error),
-                  h('p', { className: 'ghp-hint' }, t('taskPickerHint')),
+                  menuHead,
+                  view === 'repos' ? reposPanel : view === 'branches' ? branchesPanel : mainPanel,
+                  error === '' ? null : h('p', { className: 'ghp-taskMenuError' }, error),
                 )
               : null,
           )

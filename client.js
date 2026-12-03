@@ -849,20 +849,11 @@ window.__ModuleLoader__.load({
               throw failure
             }
             applyStatus(view)
-            if (view.bound === true && view.repo !== null && view.repo !== undefined) {
-              setFiles(null)
-              setPreview(null)
-              setPath('')
-              setSearchResult(null)
-              await loadFiles('', view.branch ?? '')
-              void loadBranchNames()
-            } else {
-              setFiles(null)
-              setPreview(null)
-              setPath('')
-              setSearchResult(null)
-              setBranchNames([])
-            }
+            setFiles(null)
+            setPreview(null)
+            setPath('')
+            setSearchResult(null)
+            setBranchNames([])
           }
 
           React.useEffect(() => {
@@ -1464,19 +1455,11 @@ window.__ModuleLoader__.load({
             statusCard,
             bindingCard,
             messageFor('bind'),
-            statusState === 'ready' && status?.bound === true && status?.repo !== null && status?.repo !== undefined
-              ? h('div', null,
-                  tabs,
-                  busy ? h('p', { className: 'ghp-hint' }, t('loading')) : null,
-                  filesPanel,
-                  uploadPanel,
-                  searchPanel,
-                )
-              : statusState === 'ready' && status?.bound === true
-                ? h('p', { className: 'ghp-empty' }, t('defaultRepoNeeded'))
-                : statusState === 'ready'
-                  ? h('p', { className: 'ghp-empty' }, t('noBinding'))
-                  : null,
+            statusState === 'ready' && status?.bound === true
+              ? null
+              : statusState === 'ready'
+                ? h('p', { className: 'ghp-empty' }, t('noBinding'))
+                : null,
           )
         }
 

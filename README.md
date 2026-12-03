@@ -49,10 +49,13 @@ live in that client's profile and are not shared with this machine.
 A token already exported as `GITHUB_TOKEN` or `GH_TOKEN` can be used without
 pasting it: leave the token field blank and press **Bind account**.
 
-The token field masks every character with `*` and has an eye toggle. For a
-stored token, the field shows `*` for its length; clicking the eye asks the Host
-for the token once and displays it for this page, and a page reload hides it
-again. The token never enters the agent tool, the session log, or configuration.
+The token field masks every character with `*` and has an eye toggle. A hidden
+token is kept in a password input, so selecting or copying the field cannot
+reveal it; the eye switches to plain text only while the user explicitly shows
+it. For a stored token, the field shows `*` for its length; clicking the eye asks
+the Host for the token once and displays it for this page, and a page reload
+hides it again. The token never enters the agent tool, the session log, or
+configuration.
 
 ### Account-wide binding and per-task repositories
 
@@ -209,9 +212,10 @@ dsh plugin --profile <profile> add "/绝对路径/<tarball>.tgz"
 如果令牌已通过 `GITHUB_TOKEN` 或 `GH_TOKEN` 导出，也可以不粘贴：令牌留空，直接
 点击 **绑定账户**。
 
-令牌输入框会把每个字符显示为 `*`，右侧眼睛按钮可切换显示/隐藏。对于已保存的令牌，
-输入框默认按长度显示 `*`；点击眼睛会向 Host 请求一次令牌并在当前页面显示，刷新页面
-后重新隐藏。令牌不会进入智能体工具、会话日志或配置文件。
+令牌输入框会把每个字符显示为 `*`，右侧眼睛按钮可切换显示/隐藏。隐藏状态使用密码
+输入框，选择或复制输入框不会显示令牌；只有点击眼睛明确显示时才切换为明文。对于已
+保存的令牌，输入框默认按长度显示 `*`；点击眼睛会向 Host 请求一次令牌并在当前页面
+显示，刷新页面后重新隐藏。令牌不会进入智能体工具、会话日志或配置文件。
 
 ### 账户级绑定与任务级仓库
 

@@ -282,9 +282,9 @@ window.__ModuleLoader__.load({
 .ghp-taskChevronSlot .ghp-taskChevron { position: static; transform: none; }
 .ghp-taskChevron svg { width: 9px; height: 9px; }
 .ghp-taskChevronSlot .ghp-taskChevron[data-open='true'] { transform: rotate(180deg); }
-.ghp-taskBackdrop { position: fixed; inset: 0; z-index: 70; background: transparent; }
-.ghp-taskMenu { box-sizing: border-box; position: fixed; z-index: 80; display: flex; flex-direction: column; gap: 1px; width: min(272px, calc(100vw - 20px)); padding: 5px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 10px; background: var(--dsw-alias-bg-layer-1); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.20); }
-.ghp-taskSubMenu { box-sizing: border-box; position: fixed; z-index: 85; display: flex; flex-direction: column; width: min(260px, calc(100vw - 20px)); max-height: min(360px, calc(100vh - 24px)); padding: 5px; overflow: hidden; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 10px; background: var(--dsw-alias-bg-layer-1); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.20); }
+.ghp-taskAnchor { position: relative; display: inline-flex; align-items: center; }
+.ghp-taskMenu { box-sizing: border-box; position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 80; display: flex; flex-direction: column; gap: 1px; width: min(272px, calc(100vw - 20px)); padding: 5px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 10px; background: var(--dsw-alias-bg-layer-1); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.20); }
+.ghp-taskSubMenu { box-sizing: border-box; position: absolute; z-index: 85; display: flex; flex-direction: column; width: min(260px, calc(100vw - 20px)); max-height: min(320px, 60vh); padding: 5px; overflow: auto; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 10px; background: var(--dsw-alias-bg-layer-1); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.20); }
 .ghp-taskMenuHead { display: flex; align-items: center; gap: 4px; padding: 2px 2px 4px; }
 .ghp-taskMenuBack { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--dsw-radius-xs); background: transparent; color: var(--dsw-alias-label-tertiary); font: inherit; font-size: 16px; line-height: 1; cursor: pointer; }
 .ghp-taskMenuBack:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
@@ -567,10 +567,10 @@ window.__ModuleLoader__.load({
           const [error, setError] = React.useState('')
           const [login, setLogin] = React.useState('')
           const [menuOpen, setMenuOpen] = React.useState(false)
-          const [menuPoint, setMenuPoint] = React.useState({ left: 12, bottom: 72 })
           const [submenu, setSubmenu] = React.useState('')
-          const [submenuPoint, setSubmenuPoint] = React.useState({ left: 12, top: 72 })
+          const [submenuOffset, setSubmenuOffset] = React.useState({ left: 0, top: 0 })
           const [repoFilter, setRepoFilter] = React.useState('')
+          const anchorRef = React.useRef(null)
           const buttonRef = React.useRef(null)
           const menuRef = React.useRef(null)
           const repoRowRef = React.useRef(null)
@@ -670,25 +670,26 @@ window.__ModuleLoader__.load({
             }
           }, [menuOpen])
 
+          React.useEffect(() => {
+            if (!menuOpen) return undefined
+            const onPointerDown = (event) => {
+              const anchor = anchorRef.current
+              if (anchor !== null && event.target instanceof Node && anchor.contains(event.target)) return
+              setMenuOpen(false)
+              setSubmenu('')
+            }
+            document.addEventListener('pointerdown', onPointerDown, true)
+            return () => document.removeEventListener('pointerdown', onPointerDown, true)
+          }, [menuOpen])
+
           const toggleMenu = () => {
             if (menuOpen) {
               setMenuOpen(false)
+              setSubmenu('')
               return
             }
             setSubmenu('')
             setRepoFilter('')
-            const rect = buttonRef.current?.getBoundingClientRect?.()
-            const viewportWidth = typeof window?.innerWidth === 'number' ? window.innerWidth : 360
-            const viewportHeight = typeof window?.innerHeight === 'number' ? window.innerHeight : 640
-            const menuWidth = Math.min(320, Math.max(220, viewportWidth - 24))
-            setMenuPoint({
-              left: rect === undefined
-                ? 12
-                : Math.max(8, Math.min(rect.left, viewportWidth - menuWidth - 8)),
-              bottom: rect === undefined
-                ? 72
-                : Math.max(8, viewportHeight - rect.top + 8),
-            })
             setMenuOpen(true)
           }
 
@@ -743,6 +744,13 @@ window.__ModuleLoader__.load({
             ? repoOptions
             : repoOptions.filter((entry) => entry.fullName.toLowerCase().includes(filter))
           const openSubmenu = (kind) => {
+            const hasContent = kind === 'repos'
+              ? filteredRepos.length > 0
+              : repoFull !== '' && branchOptions.length > 0
+            if (!hasContent) {
+              setSubmenu('')
+              return
+            }
             const menuRect = menuRef.current?.getBoundingClientRect?.()
             const rowRect = (kind === 'repos' ? repoRowRef.current : branchRowRef.current)?.getBoundingClientRect?.()
             if (menuRect === undefined || menuRect === null || rowRect === undefined || rowRect === null) {
@@ -750,11 +758,11 @@ window.__ModuleLoader__.load({
               return
             }
             const viewportWidth = typeof window?.innerWidth === 'number' ? window.innerWidth : 360
-            const viewportHeight = typeof window?.innerHeight === 'number' ? window.innerHeight : 640
             const width = Math.min(260, Math.max(200, viewportWidth - 20))
-            let left = menuRect.right + 6
-            if (left + width > viewportWidth - 8) left = Math.max(8, menuRect.left - width - 6)
-            setSubmenuPoint({ left, top: Math.max(8, Math.min(rowRect.top, viewportHeight - 320)) })
+            const left = menuRect.left + menuRect.width + 6 + width > viewportWidth - 8
+              ? -width - 6
+              : menuRect.width + 6
+            setSubmenuOffset({ left, top: Math.max(0, rowRect.top - menuRect.top) })
             setSubmenu(kind)
           }
           const cancelSubmenuClose = () => {
@@ -828,66 +836,55 @@ window.__ModuleLoader__.load({
                     )),
               )
           const menuTitle = t('taskRepo')
+          const submenuPanel = (panel, label) => h('div', {
+            className: 'ghp-taskSubMenu',
+            role: 'menu',
+            'aria-label': label,
+            style: { left: submenuOffset.left, top: submenuOffset.top },
+            onMouseEnter: cancelSubmenuClose,
+            onMouseLeave: closeSubmenuSoon,
+          }, panel)
           return h(React.Fragment, null,
             h('style', { key: 'task-styles' }, CSS),
-            h('button', {
-              ref: buttonRef,
-              type: 'button',
-              className: 'ghp-taskButton',
-              disabled: busy,
-              'aria-haspopup': 'menu',
-              'aria-expanded': menuOpen,
-              'aria-label': login === '' ? t('taskRepo') : `${t('taskRepo')} @${login}`,
-              title: error !== ''
-                ? error
-                : repoFull === ''
-                  ? t('chooseRepo')
-                  : `${repoFull}${branch === '' ? '' : ` · ${branch}`}`,
-              onClick: toggleMenu,
-            },
-              octocatIcon(),
-              h('span', { className: 'ghp-taskChevronSlot' },
-                h('span', { className: 'ghp-taskChevron', 'data-open': menuOpen ? 'true' : undefined }, downChevronIcon()),
+            h('div', { ref: anchorRef, className: 'ghp-taskAnchor' },
+              h('button', {
+                ref: buttonRef,
+                type: 'button',
+                className: 'ghp-taskButton',
+                disabled: busy,
+                'aria-haspopup': 'menu',
+                'aria-expanded': menuOpen,
+                'aria-label': login === '' ? t('taskRepo') : `${t('taskRepo')} @${login}`,
+                title: error !== ''
+                  ? error
+                  : repoFull === ''
+                    ? t('chooseRepo')
+                    : `${repoFull}${branch === '' ? '' : ` · ${branch}`}`,
+                onClick: toggleMenu,
+              },
+                octocatIcon(),
+                h('span', { className: 'ghp-taskChevronSlot' },
+                  h('span', { className: 'ghp-taskChevron', 'data-open': menuOpen ? 'true' : undefined }, downChevronIcon()),
+                ),
               ),
+              menuOpen
+                ? h('div', {
+                    ref: menuRef,
+                    className: 'ghp-taskMenu',
+                    role: 'menu',
+                    'aria-label': menuTitle,
+                    onMouseLeave: closeSubmenuSoon,
+                  },
+                    menuRow('repos', repoRowRef, repoIcon(), t('repoRowLabel'), repoFull === '' ? t('chooseRepo') : repoFull, false),
+                    menuRow('branches', branchRowRef, branchIcon(), t('branchRowLabel'), branch === '' ? t('chooseBranch') : branch, repoFull === ''),
+                    error === '' ? null : h('p', { className: 'ghp-taskMenuError' }, error),
+                    submenu === 'repos' ? submenuPanel(reposPanel, t('chooseRepo')) : null,
+                    submenu === 'branches' ? submenuPanel(branchesPanel, t('chooseBranch')) : null,
+                  )
+                : null,
             ),
-            menuOpen
-              ? h('div', { className: 'ghp-taskBackdrop', 'aria-hidden': true, onClick: () => { setMenuOpen(false); setSubmenu('') } })
-              : null,
-            menuOpen
-              ? h('div', {
-                  ref: menuRef,
-                  className: 'ghp-taskMenu',
-                  role: 'menu',
-                  'aria-label': menuTitle,
-                  style: { left: menuPoint.left, bottom: menuPoint.bottom },
-                  onMouseLeave: closeSubmenuSoon,
-                },
-                  menuRow('repos', repoRowRef, repoIcon(), t('repoRowLabel'), repoFull === '' ? t('chooseRepo') : repoFull, false),
-                  menuRow('branches', branchRowRef, branchIcon(), t('branchRowLabel'), branch === '' ? t('chooseBranch') : branch, repoFull === ''),
-                  error === '' ? null : h('p', { className: 'ghp-taskMenuError' }, error),
-                )
-              : null,
-            menuOpen && submenu === 'repos'
-              ? h('div', {
-                  className: 'ghp-taskSubMenu',
-                  role: 'menu',
-                  'aria-label': t('chooseRepo'),
-                  style: { left: submenuPoint.left, top: submenuPoint.top },
-                  onMouseEnter: cancelSubmenuClose,
-                  onMouseLeave: closeSubmenuSoon,
-                }, reposPanel)
-              : null,
-            menuOpen && submenu === 'branches'
-              ? h('div', {
-                  className: 'ghp-taskSubMenu',
-                  role: 'menu',
-                  'aria-label': t('chooseBranch'),
-                  style: { left: submenuPoint.left, top: submenuPoint.top },
-                  onMouseEnter: cancelSubmenuClose,
-                  onMouseLeave: closeSubmenuSoon,
-                }, branchesPanel)
-              : null,
           )
+
         }
 
         /**

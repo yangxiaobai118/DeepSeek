@@ -36,22 +36,42 @@ live in that client's profile and are not shared with this machine.
 ### Bind
 
 1. Create a personal access token (classic `repo` scope, or a fine-grained
-   token with `Contents: Read and write` for the target repository).
-2. Open **Settings > GitHub**, paste the token, and enter `owner` and
-   `repository`; leave `branch` empty to use the repository default branch.
-3. Press **Bind repository**. The page confirms the account, repository, and
-   branch. **Disconnect** removes the locally stored token and binding; the
-   personal access token stays valid on GitHub, so revoke it at
+   token with `Contents: Read and write`; for every repository, grant it access
+   to all repositories).
+2. Open **Settings > GitHub**, paste the token, and enter the account or
+   organization `owner` (defaults to the token's login). The default
+   `repository` and `branch` are optional; they only seed new tasks.
+3. Press **Bind account**. The page confirms the account and the optional
+   default repository. **Disconnect** removes the locally stored token and
+   binding; the personal access token stays valid on GitHub, so revoke it at
    `github.com/settings/tokens` when it should no longer exist. A token taken
    from `GITHUB_TOKEN` or `GH_TOKEN` is not removed by Disconnect.
 
 A token already exported as `GITHUB_TOKEN` or `GH_TOKEN` can be used without
-pasting it: leave the token field blank and press **Bind repository**.
+pasting it: leave the token field blank and press **Bind account**.
 
 The token field masks every character with `*` and has an eye toggle. For a
 stored token, the field shows `*` for its length; clicking the eye asks the Host
 for the token once and displays it for this page, and a page reload hides it
 again. The token never enters the agent tool, the session log, or configuration.
+
+### Account-wide binding and per-task repositories
+
+The binding is account-wide: the token can reach every repository it is
+authorized for, and **Settings > GitHub** no longer switches one global
+repository. The optional default repository is only a starting point.
+
+Each task/session chooses its own repository and branch with the two selectors
+at the left of the composer. The selection is remembered per session in
+`github-integration/session-branches.json`, so switching one task does not
+change another task. The agent `github` tool uses that task target by default;
+it also accepts explicit `repo`/`branch` values, and `action: "session"` reads or
+changes the current task target. If no target is chosen yet, the tool asks for
+the repository, and the first write asks for a branch.
+
+The Settings page's Files/Upload/Search tabs operate on the optional default
+repository; if no default repository is set, those tabs are hidden and all
+repository work happens through the task picker and the agent tool.
 
 ### Files, upload, and search
 
@@ -61,20 +81,22 @@ again. The token never enters the agent tool, the session log, or configuration.
 - **Upload** sends one local file to a repository path with a commit message.
   When a file already exists at that path, the page asks before replacing it
   (GitHub's content API puts the new commit on the selected branch).
-- **Search** covers repositories, code inside the bound repository, and issues
+- **Search** covers repositories, code inside the default repository, and issues
   or pull requests, and links each result to GitHub.
 
 ### Session branch and safety scan
 
-The first `push`, `upload`, or `commit_files` in a session asks the user to pick
-an existing branch or type a new branch name, then stores that choice for the
-session and repository. Later writes in the same session reuse it. Before
-writing, the tool scans the files that would be committed for private keys,
-tokens, environment files, credential files, and temporary or large files; when
-it finds any, it asks the user to confirm before continuing. The session map
-lives in the profile's `github-integration/session-branches.json` and holds no
-secrets. The Settings page's single-file upload is a direct write and does not
-run these interactions.
+The first repository action in a session without a task target asks the user to
+pick a repository; the first `push`, `upload`, or `commit_files` also asks the
+user to pick an existing branch or type a new branch name. The chosen repository
+and branch are stored for that session only, and later actions reuse them. The
+composer selectors write the same per-session target, so a task can switch
+repositories without touching other tasks. Before writing, the tool scans the
+files that would be committed for private keys, tokens, environment files,
+credential files, and temporary or large files; when it finds any, it asks the
+user to confirm before continuing. The session map lives in the profile's
+`github-integration/session-branches.json` and holds no secrets. The Settings
+page's single-file upload is a direct write and does not run these interactions.
 
 ### Agent tool
 
@@ -82,7 +104,8 @@ The `github` tool accepts one `action`:
 
 | Action | Purpose |
 |---|---|
-| `status` | Confirm the binding, account, and token layer. |
+| `status` | Confirm the account binding, token layer, and current task target. |
+| `session` | Read, set, or clear this task's repository and branch. |
 | `list_repos` | List or search repositories reachable by the bound account. |
 | `search` | Search repositories, code, or issues. |
 | `branches` | List branches with their head commit. |
@@ -91,13 +114,15 @@ The `github` tool accepts one `action`:
 | `upload` | Upload a workspace-local file to a repository path. |
 | `create_branch` | Create a branch from a base branch. |
 | `commit_files` | Commit a local folder to a branch as one commit; creates the branch when missing. |
-| `clone` | Clone the bound repository into the workspace with git. |
+| `clone` | Clone the task repository into the workspace with git. |
 | `push` | Commit and push the whole workspace directory with git. |
 
+Every repository action accepts an optional `repo` (`owner/name` or a name under
+the bound owner) and `branch`; those values are remembered as the task target.
 The plugin also registers a profile-wide routing rule that tells the agent to use
-this tool before `bash`, `git`, or `gh` for GitHub operations. `clone` and
-`push` run the host's git with the bound token; `create_branch` and
-`commit_files` use the GitHub API.
+this tool before `bash`, `git`, or `gh` for GitHub operations. `clone` and `push`
+run the host's git with the bound token; `create_branch` and `commit_files` use
+the GitHub API.
 
 The tool never binds an account or accepts a token: binding is a user action in
 **Settings > GitHub**, so a model cannot grant itself repository authority.
@@ -120,7 +145,7 @@ The plugin's Host-side actions load when DSH starts; after replacing the package
 - The upload body is bounded (12 MiB of JSON on the local route), so a single
   upload stays well below GitHub's own 100 MB content limit.
 - Code search uses GitHub's legacy code search endpoint and only searches the
-  bound repository when the query has no `repo:` qualifier.
+  current task/default repository when the query has no `repo:` qualifier.
 - The browser route is served only where a Web carrier and the Connection trust
   fence are mounted; a headless profile still gets the agent tool.
 - The token is stored locally in the profile's credential store. Turning the
@@ -181,21 +206,35 @@ dsh plugin --profile <profile> add "/绝对路径/<tarball>.tgz"
 
 ### 绑定
 
-1. 创建个人访问令牌（经典令牌使用 `repo` 权限；细粒度令牌需为目标仓库授予
-   `Contents: Read and write`）。
-2. 打开 **设置 > GitHub**，粘贴令牌并填写 `owner` 与 `repository`；`branch`
-   留空则使用仓库默认分支。
-3. 点击 **绑定仓库**。页面会确认账号、仓库与分支。**断开连接** 会删除本地保存的
-   令牌和绑定；个人访问令牌在 GitHub 上仍然有效，若不再使用请到
+1. 创建个人访问令牌（经典令牌使用 `repo` 权限；细粒度令牌需授予
+   `Contents: Read and write`；要覆盖所有仓库，请授权全部仓库）。
+2. 打开 **设置 > GitHub**，粘贴令牌，并填写账户或组织的 `owner`（默认使用令牌
+   登录名）。默认 `repository` 与 `branch` 是可选项，只作为新任务的起始仓库。
+3. 点击 **绑定账户**。页面会确认账号和可选的默认仓库。**断开连接** 会删除本地
+   保存的令牌和绑定；个人访问令牌在 GitHub 上仍然有效，若不再使用请到
    `github.com/settings/tokens` 撤销。通过环境变量 `GITHUB_TOKEN` 或 `GH_TOKEN`
    提供的令牌不会因断开连接而被移除。
 
-如果令牌已通过 `GITHUB_TOKEN` 或 `GH_TOKEN` 导出，也可以不粘贴：令牌留空，直接点击
-**绑定仓库**。
+如果令牌已通过 `GITHUB_TOKEN` 或 `GH_TOKEN` 导出，也可以不粘贴：令牌留空，直接
+点击 **绑定账户**。
 
 令牌输入框会把每个字符显示为 `*`，右侧眼睛按钮可切换显示/隐藏。对于已保存的令牌，
 输入框默认按长度显示 `*`；点击眼睛会向 Host 请求一次令牌并在当前页面显示，刷新页面
 后重新隐藏。令牌不会进入智能体工具、会话日志或配置文件。
+
+### 账户级绑定与任务级仓库
+
+绑定是账户级的：令牌可以访问它被授权的所有仓库，**设置 > GitHub** 不再要求唯一
+的全局仓库。可选的默认仓库只是新任务的起点。
+
+每个任务/会话通过输入框左侧的两个选择器分别选择自己的仓库和分支，选择保存在
+`github-integration/session-branches.json` 中并按会话隔离，因此切换一个任务不会
+影响其他任务。智能体 `github` 工具默认使用当前任务的仓库和分支；也可以显式传
+`repo`/`branch`，或用 `action: "session"` 读取/切换当前任务目标。尚未选择目标时，
+工具会先询问仓库；第一次写入会再询问分支。
+
+设置页的“文件/上传/搜索”使用可选的默认仓库；如果没有设置默认仓库，这些标签页会
+隐藏，仓库操作通过任务选择器和智能体工具完成。
 
 ### 文件、上传与搜索
 
@@ -203,17 +242,18 @@ dsh plugin --profile <profile> add "/绝对路径/<tarball>.tgz"
   二进制文件从预览卡片保存。
 - **上传**：把本地文件发送到仓库路径并附带提交说明。若目标路径已有同名文件，页面会
   先确认再替换（GitHub 内容 API 会把新提交写到所选分支）。
-- **搜索**：覆盖仓库、已绑定仓库内的代码，以及议题或合并请求；每条结果都会链接到
+- **搜索**：覆盖仓库、默认仓库内的代码，以及议题或合并请求；每条结果都会链接到
   GitHub。
 
-### 会话分支与安全检查
+### 会话仓库、分支与安全检查
 
-一个会话中第一次执行 `push`、`upload` 或 `commit_files` 时，工具会询问用户选择已有
-分支或输入新分支名，并把该选择按“会话 + 仓库”记住；之后同一会话的写入直接复用，
-不再询问。写入前，工具会扫描将要提交的文件，检查私钥、令牌、环境文件、凭据文件以及
-临时/超大文件；发现可疑内容时先询问用户确认，确认后才继续。会话映射保存在 profile 的
-`github-integration/session-branches.json` 中，不包含任何密钥。设置页的单文件上传是
-直接写入，不经过上述会话分支与扫描流程。
+一个会话中第一次执行需要仓库的操作且尚未选择任务目标时，工具会询问用户选择仓库；
+第一次执行 `push`、`upload` 或 `commit_files` 时还会询问已有分支或新分支名。选中的
+仓库和分支只按该会话保存，之后的操作用同一目标。输入框左侧的选择器写入同一个会话
+目标，因此一个任务可以切换仓库而不影响其他任务。写入前，工具会扫描将要提交的文件，
+检查私钥、令牌、环境文件、凭据文件以及临时/超大文件；发现可疑内容时先询问用户确认，
+确认后才继续。会话映射保存在 profile 的 `github-integration/session-branches.json`
+中，不包含任何密钥。设置页的单文件上传是直接写入，不经过上述会话选择与扫描流程。
 
 ### 智能体工具
 
@@ -221,7 +261,8 @@ dsh plugin --profile <profile> add "/绝对路径/<tarball>.tgz"
 
 | 动作 | 用途 |
 |---|---|
-| `status` | 确认绑定、账号和令牌来源。 |
+| `status` | 确认账户绑定、令牌来源和当前任务目标。 |
+| `session` | 读取、设置或清除当前任务的仓库和分支。 |
 | `list_repos` | 列出或搜索绑定账号可访问的仓库。 |
 | `search` | 搜索仓库、代码或议题。 |
 | `branches` | 列出分支及其最新提交。 |
@@ -230,12 +271,13 @@ dsh plugin --profile <profile> add "/绝对路径/<tarball>.tgz"
 | `upload` | 把工作区本地文件上传到仓库路径。 |
 | `create_branch` | 从基础分支新建一个分支。 |
 | `commit_files` | 把一个本地文件夹作为一次提交写入分支；分支不存在时自动创建。 |
-| `clone` | 用 git 把绑定仓库克隆到工作区。 |
+| `clone` | 用 git 把当前任务的仓库克隆到工作区。 |
 | `push` | 用 git 提交并推送整个工作区目录。 |
 
-插件还会注册一条 profile 级路由规则，要求智能体处理 GitHub 操作时优先使用本工具，
-而不是 `bash`、`git` 或 `gh`。`clone`/`push` 使用宿主机 git 和绑定的令牌；
-`create_branch`/`commit_files` 使用 GitHub API。
+所有仓库动作都接受可选的 `repo`（`owner/name` 或绑定所有者下的仓库名）和 `branch`，
+这些值会被记住为当前任务目标。插件还会注册一条 profile 级路由规则，要求智能体处理
+GitHub 操作时优先使用本工具，而不是 `bash`、`git` 或 `gh`。`clone`/`push` 使用宿主机
+git 和绑定的令牌；`create_branch`/`commit_files` 使用 GitHub API。
 
 该工具不会绑定账号，也不接受令牌：绑定是 **设置 > GitHub** 中的用户操作，因此模型
 无法给自己授予仓库权限。
@@ -257,8 +299,8 @@ dsh plugin --profile <profile> add "/绝对路径/<tarball>.tgz"
 
 - 上传请求体有上限（本地路由为 12 MiB JSON），因此单次上传仍远低于 GitHub 自身的
   100 MB 内容上限。
-- 代码搜索使用 GitHub 的旧版代码搜索端点；查询中没有 `repo:` 限定符时，只搜索已
-  绑定的仓库。
+- 代码搜索使用 GitHub 的旧版代码搜索端点；查询中没有 `repo:` 限定符时，只搜索当前
+  任务或默认仓库。
 - 浏览器路由仅在挂载 Web 载体与 Connection 信任栅栏时提供；无头（headless）profile
   仍可使用智能体工具。
 - 令牌保存在本 profile 的本地凭据库中。关闭插件不会删除它；请使用 **断开连接** 移除。

@@ -284,7 +284,7 @@ window.__ModuleLoader__.load({
 .ghp-taskChevronSlot .ghp-taskChevron[data-open='true'] { transform: rotate(180deg); }
 .ghp-taskAnchor { position: relative; display: inline-flex; align-items: center; }
 .ghp-taskMenu { box-sizing: border-box; position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 80; display: flex; flex-direction: column; gap: 1px; width: min(272px, calc(100vw - 20px)); padding: 5px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 10px; background: var(--dsw-alias-bg-layer-1); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.20); }
-.ghp-taskSubMenu { box-sizing: border-box; position: absolute; z-index: 85; display: flex; flex-direction: column; width: min(260px, calc(100vw - 20px)); max-height: min(320px, 60vh); padding: 5px; overflow: auto; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 10px; background: var(--dsw-alias-bg-layer-1); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.20); }
+.ghp-taskSubMenu { box-sizing: border-box; position: absolute; z-index: 85; display: flex; flex-direction: column; width: min(260px, calc(100vw - 20px)); max-height: 320px; padding: 5px; overflow: hidden; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 10px; background: var(--dsw-alias-bg-layer-1); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.20); }
 .ghp-taskMenuHead { display: flex; align-items: center; gap: 4px; padding: 2px 2px 4px; }
 .ghp-taskMenuBack { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--dsw-radius-xs); background: transparent; color: var(--dsw-alias-label-tertiary); font: inherit; font-size: 16px; line-height: 1; cursor: pointer; }
 .ghp-taskMenuBack:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
@@ -304,7 +304,7 @@ window.__ModuleLoader__.load({
 .ghp-taskMenuFooterChevron { display: inline-flex; flex: none; color: var(--dsw-alias-label-tertiary); transform: rotate(180deg); }
 .ghp-taskMenuFooterChevron svg { width: 9px; height: 9px; }
 .ghp-taskMenuSearch { height: 30px; margin: 1px 4px 4px; padding: 0 9px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; }
-.ghp-taskMenuList { display: flex; flex-direction: column; gap: 1px; max-height: 280px; overflow: auto; padding: 1px; }
+.ghp-taskMenuList { display: flex; flex-direction: column; gap: 1px; flex: 1 1 auto; min-height: 0; overflow: auto; padding: 1px; }
 .ghp-taskMenuOption { display: flex; align-items: center; gap: 8px; width: 100%; height: 30px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .ghp-taskMenuOption:not(:disabled):hover { background: var(--dsw-alias-interactive-bg-hover); }
 .ghp-taskMenuOption[data-selected='true'] { color: var(--dsw-alias-link); }
@@ -568,7 +568,7 @@ window.__ModuleLoader__.load({
           const [login, setLogin] = React.useState('')
           const [menuOpen, setMenuOpen] = React.useState(false)
           const [submenu, setSubmenu] = React.useState('')
-          const [submenuOffset, setSubmenuOffset] = React.useState({ left: 0, top: 0 })
+          const [submenuOffset, setSubmenuOffset] = React.useState({ left: 0, top: 0, height: 320 })
           const [repoFilter, setRepoFilter] = React.useState('')
           const anchorRef = React.useRef(null)
           const buttonRef = React.useRef(null)
@@ -758,11 +758,17 @@ window.__ModuleLoader__.load({
               return
             }
             const viewportWidth = typeof window?.innerWidth === 'number' ? window.innerWidth : 360
+            const viewportHeight = typeof window?.innerHeight === 'number' ? window.innerHeight : 640
             const width = Math.min(260, Math.max(200, viewportWidth - 20))
+            const height = Math.min(320, Math.max(160, viewportHeight - 24))
             const left = menuRect.left + menuRect.width + 6 + width > viewportWidth - 8
               ? -width - 6
               : menuRect.width + 6
-            setSubmenuOffset({ left, top: Math.max(0, rowRect.top - menuRect.top) })
+            const rawTop = rowRect.top - menuRect.top
+            const minTop = 8 - menuRect.top
+            const maxTop = viewportHeight - 8 - height - menuRect.top
+            const top = Math.max(minTop, Math.min(rawTop, Math.max(minTop, maxTop)))
+            setSubmenuOffset({ left, top, height })
             setSubmenu(kind)
           }
           const cancelSubmenuClose = () => {
@@ -840,7 +846,7 @@ window.__ModuleLoader__.load({
             className: 'ghp-taskSubMenu',
             role: 'menu',
             'aria-label': label,
-            style: { left: submenuOffset.left, top: submenuOffset.top },
+            style: { left: submenuOffset.left, top: submenuOffset.top, maxHeight: submenuOffset.height },
             onMouseEnter: cancelSubmenuClose,
             onMouseLeave: closeSubmenuSoon,
           }, panel)

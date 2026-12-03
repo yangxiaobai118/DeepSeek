@@ -20,7 +20,7 @@ window.__ModuleLoader__.load({
       tokenEnv: 'Using {ref}',
       noToken: 'No token configured',
       bindingTitle: 'Account binding',
-      bindingHint: 'Create a fine-grained or classic token with repository contents read and write. The token is account-wide; the optional default repository below is only a starting point for new tasks. Leave the token blank to keep the current one, or to use GITHUB_TOKEN from the environment.',
+      bindingHint: 'Create a fine-grained or classic token with repository contents read and write. The token is account-wide; repository and branch are chosen per task with the Octocat button at the left of the composer. Leave the token blank to keep the current one, or to use GITHUB_TOKEN from the environment.',
       tokenLabel: 'Personal access token',
       showToken: 'Show token',
       hideToken: 'Hide token',
@@ -35,6 +35,7 @@ window.__ModuleLoader__.load({
       taskBranch: 'Task branch',
       chooseRepo: 'Choose repository',
       chooseBranch: 'Choose branch',
+      taskPickerHint: 'Only this task uses this repository and branch. Binding only needs your GitHub account.',
       taskPickerError: 'GitHub repositories could not be loaded.',
       connect: 'Bind account',
       disconnect: 'Disconnect',
@@ -125,7 +126,7 @@ window.__ModuleLoader__.load({
       tokenEnv: '正在使用 {ref}',
       noToken: '未配置令牌',
       bindingTitle: '账户绑定',
-      bindingHint: '请创建一个具有仓库内容读写权限的细粒度或经典令牌。令牌是账户级的；下方默认仓库只是新任务的起始仓库。令牌留空表示沿用当前令牌，或使用环境变量 GITHUB_TOKEN。',
+      bindingHint: '请创建一个具有仓库内容读写权限的细粒度或经典令牌。令牌是账户级的；仓库和分支在输入框左侧的 Octocat 按钮中按任务选择。令牌留空表示沿用当前令牌，或使用环境变量 GITHUB_TOKEN。',
       tokenLabel: '个人访问令牌',
       showToken: '显示令牌',
       hideToken: '隐藏令牌',
@@ -140,6 +141,7 @@ window.__ModuleLoader__.load({
       taskBranch: '任务分支',
       chooseRepo: '选择仓库',
       chooseBranch: '选择分支',
+      taskPickerHint: '只有当前任务使用这个仓库和分支；绑定只需要 GitHub 账户。',
       taskPickerError: '无法加载 GitHub 仓库。',
       connect: '绑定账户',
       disconnect: '断开连接',
@@ -254,13 +256,19 @@ window.__ModuleLoader__.load({
 .ghp-menuItem { display: block; width: 100%; padding: 6px 10px; border: 0; border-radius: var(--dsw-radius-xs); background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 1.5; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .ghp-menuItem:hover, .ghp-menuItem:focus-visible { background: var(--dsw-alias-interactive-bg-hover); }
 .ghp-menuItem[data-selected='true'] { color: var(--dsw-alias-link); font-weight: 500; }
-.ghp-taskPicker { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
-.ghp-taskSelect { max-width: 190px; height: 28px; padding: 0 4px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 11px; line-height: 1; cursor: pointer; }
-.ghp-taskSelect:not(:disabled):hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
-.ghp-taskSelect:disabled { opacity: 0.55; cursor: default; }
-.ghp-taskSelect:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 2px; }
-.ghp-taskBranch { max-width: 120px; }
-.ghp-taskSep { color: var(--dsw-alias-label-tertiary); font-size: 11px; }
+.ghp-taskButton { display: inline-flex; align-items: center; gap: 6px; max-width: 180px; height: 28px; padding: 0 8px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 11px; line-height: 1; cursor: pointer; }
+.ghp-taskButton:not(:disabled):hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.ghp-taskButton:disabled { opacity: 0.55; cursor: default; }
+.ghp-taskButton:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 2px; }
+.ghp-taskLabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ghp-taskBackdrop { position: fixed; inset: 0; z-index: 70; background: transparent; }
+.ghp-taskMenu { box-sizing: border-box; position: fixed; z-index: 80; display: flex; flex-direction: column; gap: 10px; width: min(320px, calc(100vw - 24px)); max-height: min(420px, calc(100vh - 24px)); overflow: auto; padding: 12px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22); }
+.ghp-taskMenuHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.ghp-taskMenuTitleWrap { min-width: 0; }
+.ghp-taskMenuTitle { font-size: 13px; font-weight: 600; line-height: 1.5; color: var(--dsw-alias-label-primary); }
+.ghp-taskMenuClose { flex: none; padding: 0 6px; height: 24px; border: 0; border-radius: var(--dsw-radius-xs); background: transparent; color: var(--dsw-alias-label-tertiary); font: inherit; font-size: 12px; cursor: pointer; }
+.ghp-taskMenuClose:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.ghp-taskMenu .ghp-select { width: 100%; }
 .ghp-hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--dsw-alias-label-tertiary); }
 .ghp-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .ghp-btn { display: inline-flex; align-items: center; justify-content: center; height: 30px; padding: 0 12px; border: 0.5px solid transparent; border-radius: var(--dsw-radius-sm); font: inherit; font-size: 13px; line-height: 1; cursor: pointer; }
@@ -363,6 +371,23 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * Octocat mark for the task repository button.
+     * @returns {import('react').ReactElement} inline SVG icon.
+     */
+    function octocatIcon() {
+      return h('svg', {
+        width: 14,
+        height: 14,
+        viewBox: '0 0 16 16',
+        fill: 'currentColor',
+        'aria-hidden': true,
+        style: { display: 'block', flex: 'none' },
+      }, h('path', {
+        d: 'M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z',
+      }))
+    }
+
+    /**
      * Decode standard base64 into bytes.
      * @param {string} base64 - encoded text.
      * @returns {Uint8Array} decoded bytes.
@@ -451,6 +476,10 @@ window.__ModuleLoader__.load({
           const [branches, setBranches] = React.useState([])
           const [busy, setBusy] = React.useState(false)
           const [error, setError] = React.useState('')
+          const [login, setLogin] = React.useState('')
+          const [menuOpen, setMenuOpen] = React.useState(false)
+          const [menuPoint, setMenuPoint] = React.useState({ left: 12, bottom: 72 })
+          const buttonRef = React.useRef(null)
 
           const effective = target ?? fallback
           const repoFull = effective !== null && typeof effective?.owner === 'string' && typeof effective?.repo === 'string'
@@ -475,6 +504,7 @@ window.__ModuleLoader__.load({
             let cancelled = false
             async function refresh() {
               setReady(false)
+              setMenuOpen(false)
               setError('')
               try {
                 const statusView = await call('status', {})
@@ -499,6 +529,7 @@ window.__ModuleLoader__.load({
                 setRepositories(repos)
                 setFallback(nextFallback)
                 setTarget(nextTarget)
+                setLogin(typeof statusView.login === 'string' ? statusView.login : '')
                 const current = nextTarget ?? nextFallback
                 if (current !== null) {
                   const nextRepo = `${current.owner}/${current.repo}`
@@ -525,6 +556,37 @@ window.__ModuleLoader__.load({
             void refresh()
             return () => { cancelled = true }
           }, [sessionId])
+
+          React.useEffect(() => {
+            if (!menuOpen) return undefined
+            const onKeyDown = (event) => {
+              if (event.key === 'Escape') setMenuOpen(false)
+            }
+            if (typeof window?.addEventListener === 'function') window.addEventListener('keydown', onKeyDown)
+            return () => {
+              if (typeof window?.removeEventListener === 'function') window.removeEventListener('keydown', onKeyDown)
+            }
+          }, [menuOpen])
+
+          const toggleMenu = () => {
+            if (menuOpen) {
+              setMenuOpen(false)
+              return
+            }
+            const rect = buttonRef.current?.getBoundingClientRect?.()
+            const viewportWidth = typeof window?.innerWidth === 'number' ? window.innerWidth : 360
+            const viewportHeight = typeof window?.innerHeight === 'number' ? window.innerHeight : 640
+            const menuWidth = Math.min(320, Math.max(220, viewportWidth - 24))
+            setMenuPoint({
+              left: rect === undefined
+                ? 12
+                : Math.max(8, Math.min(rect.left, viewportWidth - menuWidth - 8)),
+              bottom: rect === undefined
+                ? 72
+                : Math.max(8, viewportHeight - rect.top + 8),
+            })
+            setMenuOpen(true)
+          }
 
           const chooseRepo = (nextRepo) => {
             if (busy || nextRepo === '') return
@@ -568,30 +630,77 @@ window.__ModuleLoader__.load({
           }
           const branchOptions = branches.slice()
           if (branch !== '' && !branchOptions.includes(branch)) branchOptions.unshift(branch)
-          return h('div', { className: 'ghp-taskPicker', title: error !== '' ? error : t('taskRepo') },
-            h('select', {
-              className: 'ghp-taskSelect',
-              value: repoFull,
+          const repoLabel = login === '' ? t('taskRepo') : login
+          return h(React.Fragment, null,
+            h('button', {
+              ref: buttonRef,
+              type: 'button',
+              className: 'ghp-taskButton',
               disabled: busy,
+              'aria-haspopup': 'dialog',
+              'aria-expanded': menuOpen,
               'aria-label': t('taskRepo'),
-              title: error !== '' ? error : t('taskRepo'),
-              onChange: (event) => chooseRepo(event.target.value),
+              title: error !== ''
+                ? error
+                : repoFull === ''
+                  ? t('chooseRepo')
+                  : `${repoFull}${branch === '' ? '' : ` · ${branch}`}`,
+              onClick: toggleMenu,
             },
-              h('option', { value: '' }, t('chooseRepo')),
-              repoOptions.map((entry) => h('option', { key: entry.fullName, value: entry.fullName }, entry.fullName)),
+              octocatIcon(),
+              h('span', { className: 'ghp-taskLabel' }, repoLabel),
             ),
-            h('span', { className: 'ghp-taskSep', 'aria-hidden': true }, '/'),
-            h('select', {
-              className: 'ghp-taskSelect ghp-taskBranch',
-              value: branch,
-              disabled: busy || repoFull === '',
-              'aria-label': t('taskBranch'),
-              title: t('taskBranch'),
-              onChange: (event) => chooseBranch(event.target.value),
-            },
-              h('option', { value: '' }, t('chooseBranch')),
-              branchOptions.map((name) => h('option', { key: name, value: name }, name)),
-            ),
+            menuOpen
+              ? h('div', { className: 'ghp-taskBackdrop', 'aria-hidden': true, onClick: () => { setMenuOpen(false) } })
+              : null,
+            menuOpen
+              ? h('div', {
+                  className: 'ghp-taskMenu',
+                  role: 'dialog',
+                  'aria-label': t('taskRepo'),
+                  style: { left: menuPoint.left, bottom: menuPoint.bottom },
+                },
+                  h('div', { className: 'ghp-taskMenuHead' },
+                    h('div', { className: 'ghp-taskMenuTitleWrap' },
+                      h('div', { className: 'ghp-taskMenuTitle' }, t('taskRepo')),
+                      h('div', { className: 'ghp-hint' }, repoFull === '' ? t('chooseRepo') : repoFull),
+                    ),
+                    h('button', {
+                      type: 'button',
+                      className: 'ghp-taskMenuClose',
+                      onClick: () => { setMenuOpen(false) },
+                    }, t('close')),
+                  ),
+                  h('label', { className: 'ghp-field' },
+                    h('span', { className: 'ghp-label' }, t('taskRepo')),
+                    h('select', {
+                      className: 'ghp-select',
+                      value: repoFull,
+                      disabled: busy,
+                      'aria-label': t('taskRepo'),
+                      onChange: (event) => chooseRepo(event.target.value),
+                    },
+                      h('option', { value: '' }, t('chooseRepo')),
+                      repoOptions.map((entry) => h('option', { key: entry.fullName, value: entry.fullName }, entry.fullName)),
+                    ),
+                  ),
+                  h('label', { className: 'ghp-field' },
+                    h('span', { className: 'ghp-label' }, t('taskBranch')),
+                    h('select', {
+                      className: 'ghp-select',
+                      value: branch,
+                      disabled: busy || repoFull === '',
+                      'aria-label': t('taskBranch'),
+                      onChange: (event) => chooseBranch(event.target.value),
+                    },
+                      h('option', { value: '' }, t('chooseBranch')),
+                      branchOptions.map((name) => h('option', { key: name, value: name }, name)),
+                    ),
+                  ),
+                  error === '' ? null : h('p', { className: 'ghp-error' }, error),
+                  h('p', { className: 'ghp-hint' }, t('taskPickerHint')),
+                )
+              : null,
           )
         }
 
@@ -774,8 +883,6 @@ window.__ModuleLoader__.load({
             const view = await call('bind', {
               token: submittedToken === '' ? undefined : submittedToken,
               owner: form.owner,
-              repo: form.repo,
-              branch: form.branch,
             })
             applyStatus(view)
             if (submittedToken !== '') {
@@ -786,16 +893,7 @@ window.__ModuleLoader__.load({
             setPreview(null)
             setPath('')
             setSearchResult(null)
-            if (view.bound === true && view.repo !== null && view.repo !== undefined) {
-              try {
-                await loadFiles('', view.branch ?? '')
-              } catch (failure) {
-                throw new Error(`${t('boundNotice')} ${t('filesUnavailable')} ${describeFailure(failure)}`)
-              }
-              void loadBranchNames()
-            } else {
-              setBranchNames([])
-            }
+            setBranchNames([])
             notify(t('boundNotice'), 'bind')
           }, 'bind')
 
@@ -943,7 +1041,7 @@ window.__ModuleLoader__.load({
             : status === null
               ? ''
               : [
-                  repoFull === '' ? t('allRepos') : t('repoLine', { repo: repoFull, branch: status.branch || t('defaultBranch') }),
+                  t('allRepos'),
                   tokenLine,
                   status.identityError !== undefined ? `${t('tokenCheckFailedHint')} ${status.identityError}` : '',
                 ].filter(Boolean).join(' · ')
@@ -1084,31 +1182,8 @@ window.__ModuleLoader__.load({
                 disabled: busy,
                 onChange: (event) => { setForm((current) => ({ ...current, owner: event.target.value })) },
               }), 'owner'),
-              field(t('repoLabel'), h('input', {
-                className: 'ghp-input',
-                type: 'text',
-                autoComplete: 'off',
-                spellCheck: false,
-                placeholder: 'hello-world',
-                value: form.repo,
-                disabled: busy,
-                onChange: (event) => { setForm((current) => ({ ...current, repo: event.target.value })) },
-              }), 'repo'),
-              h('div', { className: 'ghp-full' },
-                field(t('branchLabel'), branchPicker('bind', h('input', {
-                  className: 'ghp-input',
-                  type: 'text',
-                  autoComplete: 'off',
-                  spellCheck: false,
-                  placeholder: t('branchPlaceholder'),
-                  value: form.branch,
-                  disabled: busy,
-                  onChange: (event) => { setForm((current) => ({ ...current, branch: event.target.value })) },
-                }), form.branch, (name) => setForm((current) => ({ ...current, branch: name }))), 'branch'),
-              ),
             ),
-            h('p', { className: 'ghp-hint' }, t('defaultRepoHint')),
-            h('p', { className: 'ghp-hint' }, t('branchOptional')),
+            h('p', { className: 'ghp-hint' }, t('taskPickerHint')),
             h('div', { className: 'ghp-actions' },
               h('button', {
                 type: 'button',

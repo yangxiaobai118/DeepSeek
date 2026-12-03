@@ -9,27 +9,34 @@ window.__ModuleLoader__.load({
     const EN = {
       nav: 'GitHub',
       title: 'GitHub',
-      intro: 'Bind a personal access token, then browse, download, upload, and search repositories. The token stays in the local credential store, never in configuration. Binding also lets the github agent tool read and write that repository.',
+      intro: 'Bind a personal access token once for your account. The token covers every repository it can access; each task chooses its own repository and branch. The token stays in the local credential store, never in configuration.',
       connectedAs: 'Connected as {login}',
       connected: 'Connected',
       notConnected: 'Not connected',
       repoLine: '{repo} · branch {branch}',
+      allRepos: 'All repositories',
       defaultBranch: 'default branch',
       tokenStored: 'Token stored locally',
       tokenEnv: 'Using {ref}',
       noToken: 'No token configured',
-      bindingTitle: 'Binding',
-      bindingHint: 'Create a fine-grained or classic token with repository contents read and write. Leave the token blank to keep the current one, or to use GITHUB_TOKEN from the environment.',
+      bindingTitle: 'Account binding',
+      bindingHint: 'Create a fine-grained or classic token with repository contents read and write. The token is account-wide; the optional default repository below is only a starting point for new tasks. Leave the token blank to keep the current one, or to use GITHUB_TOKEN from the environment.',
       tokenLabel: 'Personal access token',
       showToken: 'Show token',
       hideToken: 'Hide token',
       tokenPlaceholder: 'github_pat_… or ghp_…',
       keepTokenPlaceholder: 'Leave blank to keep the current token',
       ownerLabel: 'Owner',
-      repoLabel: 'Repository',
+      repoLabel: 'Default repository',
+      defaultRepoHint: 'Optional. New tasks start here and can switch repository or branch per task.',
       branchLabel: 'Branch',
       branchOptional: 'Optional; defaults to the repository default branch',
-      connect: 'Bind repository',
+      taskRepo: 'Task repository',
+      taskBranch: 'Task branch',
+      chooseRepo: 'Choose repository',
+      chooseBranch: 'Choose branch',
+      taskPickerError: 'GitHub repositories could not be loaded.',
+      connect: 'Bind account',
       disconnect: 'Disconnect',
       filesTab: 'Files',
       uploadTab: 'Upload',
@@ -40,7 +47,7 @@ window.__ModuleLoader__.load({
       dir: 'folder',
       file: 'file',
       emptyDir: 'This folder is empty.',
-      noBinding: 'Bind a repository above to browse and upload files.',
+      noBinding: 'Bind your account above to browse and upload files.',
       download: 'Download',
       save: 'Save file',
       close: 'Close',
@@ -65,7 +72,7 @@ window.__ModuleLoader__.load({
       noResults: 'No results.',
       openOnGithub: 'Open on GitHub',
       scopeRepos: 'Repositories',
-      scopeCode: 'Code in bound repository',
+      scopeCode: 'Code in default repository',
       scopeIssues: 'Issues and pull requests',
       scopeLabel: 'Scope',
       queryLabel: 'Query',
@@ -74,16 +81,17 @@ window.__ModuleLoader__.load({
       statusUnavailableHint: 'The plugin route could not be read. Retry, or reload the page.',
       tokenCheckFailed: 'Connected, but the token check failed',
       tokenCheckFailedHint: 'The stored token was rejected. Bind again with a valid token.',
-      errorNoBinding: 'Bind a repository first.',
-      boundNotice: 'Repository bound.',
+      errorNoBinding: 'Bind a GitHub account first.',
+      boundNotice: 'GitHub account bound.',
+      defaultRepoNeeded: 'No default repository is set. Choose a repository and branch at the left of the composer for each task, or set a default repository above to enable the settings browser.',
       unboundNotice: 'Binding removed.',
       unbindConfirm: 'Remove the locally stored binding and token? The token stays valid on GitHub until you revoke it at github.com/settings/tokens. A GITHUB_TOKEN from the environment is not removed.',
       loading: 'Working…',
       loadingFiles: 'Loading files…',
       filesUnavailable: 'Files could not be loaded.',
       retry: 'Retry',
-      required: 'Owner and repository are required.',
-      codeHint: 'Code search runs inside the bound repository.',
+      required: 'An owner is required.',
+      codeHint: 'Code search runs inside the default repository; choose another repository in the task picker.',
       branchPlaceholder: 'main',
       pathPlaceholder: 'docs/guide.md',
       messagePlaceholder: 'Update docs/guide.md',
@@ -106,27 +114,34 @@ window.__ModuleLoader__.load({
     const ZH = {
       nav: 'GitHub',
       title: 'GitHub',
-      intro: '绑定个人访问令牌后，即可浏览、下载、上传和搜索仓库。令牌保存在本地凭据库中，不会写入配置文件。绑定后，github 智能体工具也可以读写该仓库。',
+      intro: '绑定个人访问令牌一次，即可覆盖令牌可访问的所有仓库。每个任务分别选择自己的仓库和分支；令牌保存在本地凭据库中，不会写入配置文件。',
       connectedAs: '已连接为 {login}',
       connected: '已连接',
       notConnected: '未连接',
       repoLine: '{repo} · 分支 {branch}',
+      allRepos: '所有仓库',
       defaultBranch: '默认分支',
       tokenStored: '令牌已保存在本地',
       tokenEnv: '正在使用 {ref}',
       noToken: '未配置令牌',
-      bindingTitle: '仓库绑定',
-      bindingHint: '请创建一个具有仓库内容读写权限的细粒度或经典令牌。令牌留空表示沿用当前令牌，或使用环境变量 GITHUB_TOKEN。',
+      bindingTitle: '账户绑定',
+      bindingHint: '请创建一个具有仓库内容读写权限的细粒度或经典令牌。令牌是账户级的；下方默认仓库只是新任务的起始仓库。令牌留空表示沿用当前令牌，或使用环境变量 GITHUB_TOKEN。',
       tokenLabel: '个人访问令牌',
       showToken: '显示令牌',
       hideToken: '隐藏令牌',
       tokenPlaceholder: 'github_pat_… 或 ghp_…',
       keepTokenPlaceholder: '留空以沿用当前令牌',
       ownerLabel: '所有者',
-      repoLabel: '仓库',
+      repoLabel: '默认仓库',
+      defaultRepoHint: '可选。新任务默认使用它，也可以在任务中切换仓库或分支。',
       branchLabel: '分支',
       branchOptional: '可选，默认使用仓库默认分支',
-      connect: '绑定仓库',
+      taskRepo: '任务仓库',
+      taskBranch: '任务分支',
+      chooseRepo: '选择仓库',
+      chooseBranch: '选择分支',
+      taskPickerError: '无法加载 GitHub 仓库。',
+      connect: '绑定账户',
       disconnect: '断开连接',
       filesTab: '文件',
       uploadTab: '上传',
@@ -137,7 +152,7 @@ window.__ModuleLoader__.load({
       dir: '目录',
       file: '文件',
       emptyDir: '此文件夹为空。',
-      noBinding: '请在上方绑定仓库后再浏览或上传文件。',
+      noBinding: '请在上方绑定账户后再浏览或上传文件。',
       download: '下载',
       save: '保存文件',
       close: '关闭',
@@ -162,7 +177,7 @@ window.__ModuleLoader__.load({
       noResults: '没有结果。',
       openOnGithub: '在 GitHub 中打开',
       scopeRepos: '仓库',
-      scopeCode: '已绑定仓库中的代码',
+      scopeCode: '默认仓库中的代码',
       scopeIssues: '议题与合并请求',
       scopeLabel: '范围',
       queryLabel: '关键词',
@@ -171,16 +186,17 @@ window.__ModuleLoader__.load({
       statusUnavailableHint: '无法访问插件路由。请重试，或刷新页面。',
       tokenCheckFailed: '已连接，但令牌校验失败',
       tokenCheckFailedHint: '保存的令牌被拒绝，请使用有效令牌重新绑定。',
-      errorNoBinding: '请先绑定仓库。',
-      boundNotice: '仓库已绑定。',
-      unboundNotice: '已移除绑定。',
+      errorNoBinding: '请先绑定 GitHub 账户。',
+      boundNotice: 'GitHub 账户已绑定。',
+      defaultRepoNeeded: '尚未设置默认仓库。请在每个任务的输入框左侧选择仓库和分支；或在上方设置默认仓库以启用设置页浏览。',
+      unboundNotice: '绑定已移除。',
       unbindConfirm: '要移除本地保存的绑定和令牌吗？令牌在 GitHub 上仍然有效，直到你在 github.com/settings/tokens 撤销它。环境变量中的 GITHUB_TOKEN 不会被移除。',
       loading: '处理中…',
       loadingFiles: '正在加载文件…',
       filesUnavailable: '无法加载文件。',
       retry: '重试',
-      required: '所有者与仓库名不能为空。',
-      codeHint: '代码搜索范围限定在已绑定的仓库内。',
+      required: '必须填写所有者。',
+      codeHint: '代码搜索在默认仓库内执行；可在任务选择器中切换仓库。',
       branchPlaceholder: 'main',
       pathPlaceholder: 'docs/guide.md',
       messagePlaceholder: '更新 docs/guide.md',
@@ -238,6 +254,13 @@ window.__ModuleLoader__.load({
 .ghp-menuItem { display: block; width: 100%; padding: 6px 10px; border: 0; border-radius: var(--dsw-radius-xs); background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 1.5; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .ghp-menuItem:hover, .ghp-menuItem:focus-visible { background: var(--dsw-alias-interactive-bg-hover); }
 .ghp-menuItem[data-selected='true'] { color: var(--dsw-alias-link); font-weight: 500; }
+.ghp-taskPicker { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.ghp-taskSelect { max-width: 190px; height: 28px; padding: 0 4px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 11px; line-height: 1; cursor: pointer; }
+.ghp-taskSelect:not(:disabled):hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.ghp-taskSelect:disabled { opacity: 0.55; cursor: default; }
+.ghp-taskSelect:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 2px; }
+.ghp-taskBranch { max-width: 120px; }
+.ghp-taskSep { color: var(--dsw-alias-label-tertiary); font-size: 11px; }
 .ghp-hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--dsw-alias-label-tertiary); }
 .ghp-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .ghp-btn { display: inline-flex; align-items: center; justify-content: center; height: 30px; padding: 0 12px; border: 0.5px solid transparent; border-radius: var(--dsw-radius-sm); font: inherit; font-size: 13px; line-height: 1; cursor: pointer; }
@@ -413,6 +436,166 @@ window.__ModuleLoader__.load({
         }
 
         /**
+         * Compact repository/branch selector for the current task.
+         * The Host persists this per session; the agent tool and the settings
+         * browser stay independent.
+         * @param {{ sessionId?: string }} props - session injection props.
+         * @returns {import('react').ReactElement | null} the controls.
+         */
+        function TaskRepoPicker({ sessionId }) {
+          const [ready, setReady] = React.useState(false)
+          const [bound, setBound] = React.useState(false)
+          const [repositories, setRepositories] = React.useState([])
+          const [target, setTarget] = React.useState(null)
+          const [fallback, setFallback] = React.useState(null)
+          const [branches, setBranches] = React.useState([])
+          const [busy, setBusy] = React.useState(false)
+          const [error, setError] = React.useState('')
+
+          const effective = target ?? fallback
+          const repoFull = effective !== null && typeof effective?.owner === 'string' && typeof effective?.repo === 'string'
+            ? `${effective.owner}/${effective.repo}`
+            : ''
+          const branch = typeof effective?.branch === 'string' ? effective.branch : ''
+
+          async function loadBranches(repo) {
+            if (repo === '') {
+              setBranches([])
+              return []
+            }
+            const view = await call('branches', { repo })
+            const names = Array.isArray(view?.branches)
+              ? view.branches.map((entry) => entry?.name).filter((name) => typeof name === 'string' && name !== '')
+              : []
+            setBranches([...new Set(names)])
+            return names
+          }
+
+          React.useEffect(() => {
+            let cancelled = false
+            async function refresh() {
+              setReady(false)
+              setError('')
+              try {
+                const statusView = await call('status', {})
+                if (cancelled) return
+                if (statusView?.bound !== true) {
+                  setBound(false)
+                  setReady(true)
+                  return
+                }
+                const [reposView, targetView] = await Promise.all([
+                  call('list_repos', {}),
+                  typeof sessionId === 'string' && sessionId !== ''
+                    ? call('session_target', { sessionId })
+                    : Promise.resolve({ target: null }),
+                ])
+                if (cancelled) return
+                const repos = Array.isArray(reposView?.repos) ? reposView.repos : []
+                const nextFallback = typeof statusView.repo === 'string' && statusView.repo !== ''
+                  ? { owner: statusView.owner, repo: statusView.repo, branch: statusView.branch ?? '' }
+                  : null
+                const nextTarget = targetView?.target ?? null
+                setRepositories(repos)
+                setFallback(nextFallback)
+                setTarget(nextTarget)
+                const current = nextTarget ?? nextFallback
+                if (current !== null) {
+                  const nextRepo = `${current.owner}/${current.repo}`
+                  try {
+                    const names = await loadBranches(nextRepo)
+                    if (current.branch === '' && names.length > 0) {
+                      const meta = repos.find((entry) => entry.fullName === nextRepo)
+                      const defaultName = meta?.defaultBranch || names[0]
+                      if (nextTarget === null) setFallback({ ...current, branch: defaultName })
+                    }
+                  } catch {
+                    if (!cancelled) setBranches([])
+                  }
+                }
+                setBound(true)
+                setReady(true)
+              } catch (failure) {
+                if (!cancelled) {
+                  setError(failure instanceof Error ? failure.message : String(failure))
+                  setReady(true)
+                }
+              }
+            }
+            void refresh()
+            return () => { cancelled = true }
+          }, [sessionId])
+
+          const chooseRepo = (nextRepo) => {
+            if (busy || nextRepo === '') return
+            const meta = repositories.find((entry) => entry.fullName === nextRepo)
+            const nextBranch = meta?.defaultBranch || branches[0] || ''
+            setBusy(true)
+            setError('')
+            void (async () => {
+              try {
+                const view = await call('session_target', { sessionId, repo: nextRepo, branch: nextBranch })
+                setTarget(view?.target ?? null)
+                await loadBranches(nextRepo)
+              } catch (failure) {
+                setError(failure instanceof Error ? failure.message : String(failure))
+              } finally {
+                setBusy(false)
+              }
+            })()
+          }
+
+          const chooseBranch = (nextBranch) => {
+            if (busy || nextBranch === '' || repoFull === '') return
+            setBusy(true)
+            setError('')
+            void (async () => {
+              try {
+                const view = await call('session_target', { sessionId, repo: repoFull, branch: nextBranch })
+                setTarget(view?.target ?? null)
+              } catch (failure) {
+                setError(failure instanceof Error ? failure.message : String(failure))
+              } finally {
+                setBusy(false)
+              }
+            })()
+          }
+
+          if (!ready || !bound) return null
+          const repoOptions = repositories.slice()
+          if (repoFull !== '' && !repoOptions.some((entry) => entry.fullName === repoFull)) {
+            repoOptions.unshift({ fullName: repoFull, defaultBranch: branch })
+          }
+          const branchOptions = branches.slice()
+          if (branch !== '' && !branchOptions.includes(branch)) branchOptions.unshift(branch)
+          return h('div', { className: 'ghp-taskPicker', title: error !== '' ? error : t('taskRepo') },
+            h('select', {
+              className: 'ghp-taskSelect',
+              value: repoFull,
+              disabled: busy,
+              'aria-label': t('taskRepo'),
+              title: error !== '' ? error : t('taskRepo'),
+              onChange: (event) => chooseRepo(event.target.value),
+            },
+              h('option', { value: '' }, t('chooseRepo')),
+              repoOptions.map((entry) => h('option', { key: entry.fullName, value: entry.fullName }, entry.fullName)),
+            ),
+            h('span', { className: 'ghp-taskSep', 'aria-hidden': true }, '/'),
+            h('select', {
+              className: 'ghp-taskSelect ghp-taskBranch',
+              value: branch,
+              disabled: busy || repoFull === '',
+              'aria-label': t('taskBranch'),
+              title: t('taskBranch'),
+              onChange: (event) => chooseBranch(event.target.value),
+            },
+              h('option', { value: '' }, t('chooseBranch')),
+              branchOptions.map((name) => h('option', { key: name, value: name }, name)),
+            ),
+          )
+        }
+
+        /**
          * The Settings > GitHub page.
          * @returns {import('react').ReactElement} the page.
          */
@@ -506,8 +689,8 @@ window.__ModuleLoader__.load({
             setForm((current) => ({
               token: '',
               owner: view.owner ?? current.owner,
-              repo: view.repo ?? current.repo,
-              branch: view.branch ?? current.branch,
+              repo: view.repo ?? '',
+              branch: view.branch ?? '',
             }))
             setRefInput(view.branch ?? '')
             setUploadRef((current) => view.branch ?? current)
@@ -557,15 +740,20 @@ window.__ModuleLoader__.load({
               throw failure
             }
             applyStatus(view)
-            if (view.bound === true) {
+            if (view.bound === true && view.repo !== null && view.repo !== undefined) {
               setFiles(null)
               setPreview(null)
               setPath('')
               setSearchResult(null)
               await loadFiles('', view.branch ?? '')
+              void loadBranchNames()
+            } else {
+              setFiles(null)
+              setPreview(null)
+              setPath('')
+              setSearchResult(null)
+              setBranchNames([])
             }
-            if (view.bound === true) void loadBranchNames()
-            else setBranchNames([])
           }
 
           React.useEffect(() => {
@@ -579,7 +767,7 @@ window.__ModuleLoader__.load({
           }, [preview])
 
           const bind = () => run(async () => {
-            if (form.owner.trim() === '' || form.repo.trim() === '') {
+            if (form.owner.trim() === '') {
               throw new Error(t('required'))
             }
             const submittedToken = form.token.trim()
@@ -598,12 +786,16 @@ window.__ModuleLoader__.load({
             setPreview(null)
             setPath('')
             setSearchResult(null)
-            try {
-              await loadFiles('', view.branch ?? '')
-            } catch (failure) {
-              throw new Error(`${t('boundNotice')} ${t('filesUnavailable')} ${describeFailure(failure)}`)
+            if (view.bound === true && view.repo !== null && view.repo !== undefined) {
+              try {
+                await loadFiles('', view.branch ?? '')
+              } catch (failure) {
+                throw new Error(`${t('boundNotice')} ${t('filesUnavailable')} ${describeFailure(failure)}`)
+              }
+              void loadBranchNames()
+            } else {
+              setBranchNames([])
             }
-            void loadBranchNames()
             notify(t('boundNotice'), 'bind')
           }, 'bind')
 
@@ -751,7 +943,7 @@ window.__ModuleLoader__.load({
             : status === null
               ? ''
               : [
-                  repoFull === '' ? '' : t('repoLine', { repo: repoFull, branch: status.branch || t('defaultBranch') }),
+                  repoFull === '' ? t('allRepos') : t('repoLine', { repo: repoFull, branch: status.branch || t('defaultBranch') }),
                   tokenLine,
                   status.identityError !== undefined ? `${t('tokenCheckFailedHint')} ${status.identityError}` : '',
                 ].filter(Boolean).join(' · ')
@@ -915,12 +1107,13 @@ window.__ModuleLoader__.load({
                 }), form.branch, (name) => setForm((current) => ({ ...current, branch: name }))), 'branch'),
               ),
             ),
+            h('p', { className: 'ghp-hint' }, t('defaultRepoHint')),
             h('p', { className: 'ghp-hint' }, t('branchOptional')),
             h('div', { className: 'ghp-actions' },
               h('button', {
                 type: 'button',
                 className: 'ghp-btn ghp-btn-primary',
-                disabled: busy || form.owner.trim() === '' || form.repo.trim() === '',
+                disabled: busy || form.owner.trim() === '',
                 onClick: () => { void bind() },
               }, t('connect')),
               busy ? h('span', { className: 'ghp-hint' }, t('loading')) : null,
@@ -1194,7 +1387,7 @@ window.__ModuleLoader__.load({
             statusCard,
             bindingCard,
             messageFor('bind'),
-            statusState === 'ready' && status?.bound === true
+            statusState === 'ready' && status?.bound === true && status?.repo !== null && status?.repo !== undefined
               ? h('div', null,
                   tabs,
                   busy ? h('p', { className: 'ghp-hint' }, t('loading')) : null,
@@ -1202,9 +1395,11 @@ window.__ModuleLoader__.load({
                   uploadPanel,
                   searchPanel,
                 )
-              : statusState === 'ready'
-                ? h('p', { className: 'ghp-empty' }, t('noBinding'))
-                : null,
+              : statusState === 'ready' && status?.bound === true
+                ? h('p', { className: 'ghp-empty' }, t('defaultRepoNeeded'))
+                : statusState === 'ready'
+                  ? h('p', { className: 'ghp-empty' }, t('noBinding'))
+                  : null,
           )
         }
 
@@ -1215,6 +1410,14 @@ window.__ModuleLoader__.load({
           label: () => t('nav'),
           locale: NS,
         }, GithubSection))
+
+        ctx.slots.inject('conversation.input.left', () => ctx.slots.register({
+          name: 'conversation.input.left',
+          id: 'github',
+          order: 20,
+          label: () => t('taskRepo'),
+          locale: NS,
+        }, TaskRepoPicker))
       },
     }
   },

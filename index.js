@@ -16,6 +16,7 @@
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 /** Loader plugin name. */
 export const name = 'github-integration'
@@ -342,10 +343,32 @@ export function apply(ctx, rawConfig) {
     ? process.env.DSH_HOME.trim()
     : join(homedir(), '.dsh')
   const profileName = typeof process.env.DSH_PROFILE === 'string' ? process.env.DSH_PROFILE.trim() : ''
+
+  /**
+   * Locate the profile directory from the installed package path.
+   * @returns {string} the profile directory, or an empty string.
+   */
+  function detectProfileDir() {
+    try {
+      let dir = dirname(fileURLToPath(import.meta.url))
+      for (let i = 0; i < 10; i += 1) {
+        if (basename(dirname(dir)) === 'profiles') return dir
+        const parent = dirname(dir)
+        if (parent === dir) break
+        dir = parent
+      }
+    } catch {
+      // Fall back to the environment-based location.
+    }
+    return ''
+  }
+
+  const detectedProfileDir = detectProfileDir()
   const profileDir = explicitProfileDir !== ''
     ? explicitProfileDir
-    : (profileName === '' ? '' : join(dshHome, 'profiles', profileName))
+    : (detectedProfileDir !== '' ? detectedProfileDir : (profileName === '' ? '' : join(dshHome, 'profiles', profileName)))
   const sessionStoreFile = profileDir === '' ? undefined : join(profileDir, 'github-integration', 'session-branches.json')
+  let lastPersist = { at: null, error: null }
   let sessionMapPromise
   let sessionWrite = Promise.resolve()
 
@@ -379,13 +402,18 @@ export function apply(ctx, rawConfig) {
 
   /** Persist the session map, serializing writes. */
   async function persistSessionMap() {
-    if (sessionStoreFile === undefined) return
+    if (sessionStoreFile === undefined) {
+      lastPersist = { at: lastPersist.at, error: 'no profile directory resolved' }
+      return
+    }
     sessionWrite = sessionWrite.then(async () => {
       const map = await loadSessionMap()
       await mkdir(dirname(sessionStoreFile), { recursive: true })
       await writeFile(sessionStoreFile, JSON.stringify(Object.fromEntries(map), null, 2), 'utf8')
-    }).catch(() => {
+      lastPersist = { at: new Date().toISOString(), error: null }
+    }).catch((error) => {
       // Session routing is a convenience; a failed write leaves the in-memory map usable.
+      lastPersist = { at: lastPersist.at, error: error instanceof Error ? error.message : String(error) }
     })
     await sessionWrite
   }
@@ -1000,6 +1028,13 @@ export function apply(ctx, rawConfig) {
       tokenRef,
       apiBase,
       maxFileBytes,
+      state: {
+        profileDir: profileDir === '' ? null : profileDir,
+        sessionFile: sessionStoreFile ?? null,
+        sessionEntries: (await loadSessionMap()).size,
+        lastPersistedAt: lastPersist.at,
+        persistError: lastPersist.error,
+      },
     }
     if (options.exec !== undefined) {
       result.session = (await storedSessionTarget(options.exec)) ?? null

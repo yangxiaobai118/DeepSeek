@@ -829,6 +829,7 @@ window.__ModuleLoader__.load({
               )
           const menuTitle = t('taskRepo')
           return h(React.Fragment, null,
+            h('style', { key: 'task-styles' }, CSS),
             h('button', {
               ref: buttonRef,
               type: 'button',

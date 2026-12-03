@@ -61,8 +61,10 @@ authorized for, and **Settings > GitHub** binds only the account, not a
 repository.
 
 Each task/session chooses its own repository and branch from the single Octocat
-button at the left of the composer. Clicking it opens a small menu with the
-repository and branch selectors; the selection is remembered per session in
+button at the left of the composer. Clicking it opens a compact list menu with a
+Repository row and a Branch row; each row opens a searchable repository list or a
+branch list with the current choice checked, and the footer shows the current
+task target. The selection is remembered per session in
 `github-integration/session-branches.json`, so switching one task does not
 change another task. The agent `github` tool uses that task target by default;
 it also accepts explicit `repo`/`branch` values, and `action: "session"` reads or
@@ -217,7 +219,8 @@ dsh plugin --profile <profile> add "/绝对路径/<tarball>.tgz"
 不再绑定具体仓库。
 
 每个任务/会话通过输入框左侧的单个 Octocat 按钮选择自己的仓库和分支。点击按钮会
-打开一个包含仓库和分支选择器的小菜单；选择保存在
+打开一个紧凑的列表菜单：仓库行和分支行分别打开可搜索的仓库列表或分支列表，当前选择
+带勾选，底部显示当前任务目标。选择保存在
 `github-integration/session-branches.json` 中并按会话隔离，因此切换一个任务不会
 影响其他任务。智能体 `github` 工具默认使用当前任务的仓库和分支；也可以显式传
 `repo`/`branch`，或用 `action: "session"` 读取/切换当前任务目标。尚未选择目标时，

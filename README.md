@@ -29,7 +29,7 @@ In the Web GUI, open **Plugins > Add plugin** and enter the same tarball path;
 if that surface accepts only a directory, extract the tarball and select the
 `package/` directory. A copied source directory can be added the same way.
 
-Restart or reload that client, then bind the token and repository again in
+Restart or reload that client, then bind the GitHub account again in
 **Settings > GitHub**. The credential record and the per-session branch memory
 live in that client's profile and are not shared with this machine.
 
@@ -39,13 +39,12 @@ live in that client's profile and are not shared with this machine.
    token with `Contents: Read and write`; for every repository, grant it access
    to all repositories).
 2. Open **Settings > GitHub**, paste the token, and enter the account or
-   organization `owner` (defaults to the token's login). The default
-   `repository` and `branch` are optional; they only seed new tasks.
-3. Press **Bind account**. The page confirms the account and the optional
-   default repository. **Disconnect** removes the locally stored token and
-   binding; the personal access token stays valid on GitHub, so revoke it at
-   `github.com/settings/tokens` when it should no longer exist. A token taken
-   from `GITHUB_TOKEN` or `GH_TOKEN` is not removed by Disconnect.
+   organization `owner` (defaults to the token's login).
+3. Press **Bind account**. The page confirms the account only. **Disconnect**
+   removes the locally stored token and binding; the personal access token stays
+   valid on GitHub, so revoke it at `github.com/settings/tokens` when it should
+   no longer exist. A token taken from `GITHUB_TOKEN` or `GH_TOKEN` is not
+   removed by Disconnect.
 
 A token already exported as `GITHUB_TOKEN` or `GH_TOKEN` can be used without
 pasting it: leave the token field blank and press **Bind account**.
@@ -58,20 +57,21 @@ again. The token never enters the agent tool, the session log, or configuration.
 ### Account-wide binding and per-task repositories
 
 The binding is account-wide: the token can reach every repository it is
-authorized for, and **Settings > GitHub** no longer switches one global
-repository. The optional default repository is only a starting point.
+authorized for, and **Settings > GitHub** binds only the account, not a
+repository.
 
-Each task/session chooses its own repository and branch with the two selectors
-at the left of the composer. The selection is remembered per session in
+Each task/session chooses its own repository and branch from the single Octocat
+button at the left of the composer. Clicking it opens a small menu with the
+repository and branch selectors; the selection is remembered per session in
 `github-integration/session-branches.json`, so switching one task does not
 change another task. The agent `github` tool uses that task target by default;
 it also accepts explicit `repo`/`branch` values, and `action: "session"` reads or
 changes the current task target. If no target is chosen yet, the tool asks for
 the repository, and the first write asks for a branch.
 
-The Settings page's Files/Upload/Search tabs operate on the optional default
-repository; if no default repository is set, those tabs are hidden and all
-repository work happens through the task picker and the agent tool.
+The Settings page's optional file browser uses a legacy default repository when
+one already exists; new account-only bindings keep all repository work in the
+task menu and the agent tool.
 
 ### Files, upload, and search
 
@@ -89,8 +89,7 @@ repository work happens through the task picker and the agent tool.
 The first repository action in a session without a task target asks the user to
 pick a repository; the first `push`, `upload`, or `commit_files` also asks the
 user to pick an existing branch or type a new branch name. The chosen repository
-and branch are stored for that session only, and later actions reuse them. The
-composer selectors write the same per-session target, so a task can switch
+and branch are stored for that session only, and later actions reuse them. The composer's Octocat menu writes the same per-session target, so a task can switch
 repositories without touching other tasks. Before writing, the tool scans the
 files that would be committed for private keys, tokens, environment files,
 credential files, and temporary or large files; when it finds any, it asks the
@@ -201,7 +200,7 @@ dsh plugin --profile <profile> add "/绝对路径/<tarball>.tgz"
 也可以在 Web GUI 中打开 **插件 > 添加插件**，填写同一个 tarball 路径；如果该入口只
 接受目录，解压 tarball 后选择 `package/` 目录。直接复制源码目录也可以同样添加。
 
-重启或刷新该客户端，然后在 **设置 > GitHub** 重新绑定令牌和仓库。凭据记录和会话
+重启或刷新该客户端，然后在 **设置 > GitHub** 重新绑定 GitHub 账户。凭据记录和会话
 分支记忆保存在该客户端的 profile 中，不会与本机共享。
 
 ### 绑定
@@ -209,11 +208,11 @@ dsh plugin --profile <profile> add "/绝对路径/<tarball>.tgz"
 1. 创建个人访问令牌（经典令牌使用 `repo` 权限；细粒度令牌需授予
    `Contents: Read and write`；要覆盖所有仓库，请授权全部仓库）。
 2. 打开 **设置 > GitHub**，粘贴令牌，并填写账户或组织的 `owner`（默认使用令牌
-   登录名）。默认 `repository` 与 `branch` 是可选项，只作为新任务的起始仓库。
-3. 点击 **绑定账户**。页面会确认账号和可选的默认仓库。**断开连接** 会删除本地
-   保存的令牌和绑定；个人访问令牌在 GitHub 上仍然有效，若不再使用请到
-   `github.com/settings/tokens` 撤销。通过环境变量 `GITHUB_TOKEN` 或 `GH_TOKEN`
-   提供的令牌不会因断开连接而被移除。
+   登录名）。
+3. 点击 **绑定账户**。页面只确认账号。**断开连接** 会删除本地保存的令牌和绑定；
+   个人访问令牌在 GitHub 上仍然有效，若不再使用请到 `github.com/settings/tokens`
+   撤销。通过环境变量 `GITHUB_TOKEN` 或 `GH_TOKEN` 提供的令牌不会因断开连接而被
+   移除。
 
 如果令牌已通过 `GITHUB_TOKEN` 或 `GH_TOKEN` 导出，也可以不粘贴：令牌留空，直接
 点击 **绑定账户**。
@@ -224,17 +223,18 @@ dsh plugin --profile <profile> add "/绝对路径/<tarball>.tgz"
 
 ### 账户级绑定与任务级仓库
 
-绑定是账户级的：令牌可以访问它被授权的所有仓库，**设置 > GitHub** 不再要求唯一
-的全局仓库。可选的默认仓库只是新任务的起点。
+绑定是账户级的：令牌可以访问它被授权的所有仓库，**设置 > GitHub** 只绑定账户，
+不再绑定具体仓库。
 
-每个任务/会话通过输入框左侧的两个选择器分别选择自己的仓库和分支，选择保存在
+每个任务/会话通过输入框左侧的单个 Octocat 按钮选择自己的仓库和分支。点击按钮会
+打开一个包含仓库和分支选择器的小菜单；选择保存在
 `github-integration/session-branches.json` 中并按会话隔离，因此切换一个任务不会
 影响其他任务。智能体 `github` 工具默认使用当前任务的仓库和分支；也可以显式传
 `repo`/`branch`，或用 `action: "session"` 读取/切换当前任务目标。尚未选择目标时，
 工具会先询问仓库；第一次写入会再询问分支。
 
-设置页的“文件/上传/搜索”使用可选的默认仓库；如果没有设置默认仓库，这些标签页会
-隐藏，仓库操作通过任务选择器和智能体工具完成。
+设置页的可选文件浏览器只在已有历史默认仓库时出现；新的账户级绑定把仓库操作放在
+任务菜单和智能体工具中。
 
 ### 文件、上传与搜索
 
@@ -249,8 +249,9 @@ dsh plugin --profile <profile> add "/绝对路径/<tarball>.tgz"
 
 一个会话中第一次执行需要仓库的操作且尚未选择任务目标时，工具会询问用户选择仓库；
 第一次执行 `push`、`upload` 或 `commit_files` 时还会询问已有分支或新分支名。选中的
-仓库和分支只按该会话保存，之后的操作用同一目标。输入框左侧的选择器写入同一个会话
-目标，因此一个任务可以切换仓库而不影响其他任务。写入前，工具会扫描将要提交的文件，
+仓库和分支只按该会话保存，之后的操作用同一目标。输入框左侧的 Octocat 菜单写入
+同一个会话目标，因此一个任务可以切换仓库而不影响其他任务。写入前，工具会扫描将要
+提交的文件，
 检查私钥、令牌、环境文件、凭据文件以及临时/超大文件；发现可疑内容时先询问用户确认，
 确认后才继续。会话映射保存在 profile 的 `github-integration/session-branches.json`
 中，不包含任何密钥。设置页的单文件上传是直接写入，不经过上述会话选择与扫描流程。

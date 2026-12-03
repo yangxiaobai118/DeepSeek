@@ -69,33 +69,23 @@ it also accepts explicit `repo`/`branch` values, and `action: "session"` reads o
 changes the current task target. If no target is chosen yet, the tool asks for
 the repository, and the first write asks for a branch.
 
-The Settings page's optional file browser uses a legacy default repository when
-one already exists; new account-only bindings keep all repository work in the
-task menu and the agent tool.
-
-### Files, upload, and search
-
-- **Files** lists a directory at the current branch, navigates folders, and
-  downloads a file. Text files preview in the page; binary files are saved from
-  the preview card.
-- **Upload** sends one local file to a repository path with a commit message.
-  When a file already exists at that path, the page asks before replacing it
-  (GitHub's content API puts the new commit on the selected branch).
-- **Search** covers repositories, code inside the default repository, and issues
-  or pull requests, and links each result to GitHub.
+The Settings page binds only the account and has no repository or file browser.
+Choose the task repository and branch with the Octocat button, then use the
+`github` agent tool for `list_repos`, `list_files`, `download`, `upload`, and
+`search`.
 
 ### Session branch and safety scan
 
 The first repository action in a session without a task target asks the user to
 pick a repository; the first `push`, `upload`, or `commit_files` also asks the
 user to pick an existing branch or type a new branch name. The chosen repository
-and branch are stored for that session only, and later actions reuse them. The composer's Octocat menu writes the same per-session target, so a task can switch
+and branch are stored for that session only, and later actions reuse them. The
+composer's Octocat menu writes the same per-session target, so a task can switch
 repositories without touching other tasks. Before writing, the tool scans the
 files that would be committed for private keys, tokens, environment files,
 credential files, and temporary or large files; when it finds any, it asks the
 user to confirm before continuing. The session map lives in the profile's
-`github-integration/session-branches.json` and holds no secrets. The Settings
-page's single-file upload is a direct write and does not run these interactions.
+`github-integration/session-branches.json` and holds no secrets.
 
 ### Agent tool
 
@@ -233,17 +223,9 @@ dsh plugin --profile <profile> add "/绝对路径/<tarball>.tgz"
 `repo`/`branch`，或用 `action: "session"` 读取/切换当前任务目标。尚未选择目标时，
 工具会先询问仓库；第一次写入会再询问分支。
 
-设置页的可选文件浏览器只在已有历史默认仓库时出现；新的账户级绑定把仓库操作放在
-任务菜单和智能体工具中。
-
-### 文件、上传与搜索
-
-- **文件**：列出当前分支下的目录、切换文件夹并下载文件。文本文件在页面内预览；
-  二进制文件从预览卡片保存。
-- **上传**：把本地文件发送到仓库路径并附带提交说明。若目标路径已有同名文件，页面会
-  先确认再替换（GitHub 内容 API 会把新提交写到所选分支）。
-- **搜索**：覆盖仓库、默认仓库内的代码，以及议题或合并请求；每条结果都会链接到
-  GitHub。
+设置页只绑定账户，不再显示仓库或文件浏览器。用 Octocat 按钮选择当前任务的仓库和
+分支，然后通过 `github` 智能体工具执行 `list_repos`、`list_files`、`download`、
+`upload` 和 `search`。
 
 ### 会话仓库、分支与安全检查
 
@@ -251,10 +233,9 @@ dsh plugin --profile <profile> add "/绝对路径/<tarball>.tgz"
 第一次执行 `push`、`upload` 或 `commit_files` 时还会询问已有分支或新分支名。选中的
 仓库和分支只按该会话保存，之后的操作用同一目标。输入框左侧的 Octocat 菜单写入
 同一个会话目标，因此一个任务可以切换仓库而不影响其他任务。写入前，工具会扫描将要
-提交的文件，
-检查私钥、令牌、环境文件、凭据文件以及临时/超大文件；发现可疑内容时先询问用户确认，
-确认后才继续。会话映射保存在 profile 的 `github-integration/session-branches.json`
-中，不包含任何密钥。设置页的单文件上传是直接写入，不经过上述会话选择与扫描流程。
+提交的文件，检查私钥、令牌、环境文件、凭据文件以及临时/超大文件；发现可疑内容时
+先询问用户确认，确认后才继续。会话映射保存在 profile 的
+`github-integration/session-branches.json` 中，不包含任何密钥。
 
 ### 智能体工具
 

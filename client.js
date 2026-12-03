@@ -277,6 +277,7 @@ window.__ModuleLoader__.load({
 .ghp-taskButton:disabled { opacity: 0.55; cursor: default; }
 .ghp-taskButton:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 2px; }
 .ghp-taskChevron { display: inline-flex; color: var(--dsw-alias-label-tertiary); transition: transform 0.12s ease; }
+.ghp-taskChevron svg { width: 9px; height: 9px; }
 .ghp-taskChevron[data-open='true'] { transform: rotate(180deg); }
 .ghp-taskBackdrop { position: fixed; inset: 0; z-index: 70; background: transparent; }
 .ghp-taskMenu { box-sizing: border-box; position: fixed; z-index: 80; display: flex; flex-direction: column; width: min(272px, calc(100vw - 20px)); max-height: min(420px, calc(100vh - 20px)); overflow: hidden; padding: 6px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22); }

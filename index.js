@@ -97,9 +97,14 @@ function normalizeTarget(input) {
   if (repo === '' && owner.includes('/')) {
     const parts = owner.split('/')
     owner = parts[0] ?? ''
-    repo = parts.slice(1).join('/')
+    repo = parts[1] ?? ''
+  } else if (owner === '' && repo.includes('/')) {
+    const parts = repo.split('/')
+    owner = parts[0] ?? ''
+    repo = parts[1] ?? ''
+  } else if (repo.includes('/')) {
+    repo = repo.split('/')[0] ?? ''
   }
-  if (repo.includes('/')) repo = repo.split('/')[0] ?? ''
   return { owner, repo }
 }
 
@@ -354,9 +359,14 @@ export function apply(ctx, rawConfig) {
         if (data !== null && typeof data === 'object') {
           for (const [sessionId, value] of Object.entries(data)) {
             if (value === null || typeof value !== 'object') continue
-            if (typeof value.owner !== 'string' || typeof value.repo !== 'string' || typeof value.branch !== 'string') continue
-            if (value.owner === '' || value.repo === '' || value.branch === '') continue
-            map.set(sessionId, { owner: value.owner, repo: value.repo, branch: value.branch })
+            if (typeof value.owner !== 'string' || typeof value.repo !== 'string') continue
+            if (value.owner === '' || value.repo === '') continue
+            if (value.branch !== undefined && (typeof value.branch !== 'string' || value.branch === '')) continue
+            map.set(sessionId, {
+              owner: value.owner,
+              repo: value.repo,
+              ...(typeof value.branch === 'string' ? { branch: value.branch } : {}),
+            })
           }
         }
       } catch {
@@ -391,51 +401,124 @@ export function apply(ctx, rawConfig) {
   }
 
   /**
-   * Read the branch remembered for this session and repository.
+   * Read the repository and optional branch remembered for this session.
    * @param {{ agent?: any } | undefined} exec - execution context.
-   * @param {Record<string, any>} binding - current binding.
-   * @returns {Promise<string | undefined>} remembered branch.
+   * @returns {Promise<{ owner: string, repo: string, branch?: string } | undefined>} remembered target.
    */
-  async function storedSessionBranch(exec, binding) {
+  async function storedSessionTarget(exec) {
     const sessionId = sessionIdOf(exec)
     if (sessionId === undefined) return undefined
     const map = await loadSessionMap()
-    const entry = map.get(sessionId)
-    if (entry === undefined) return undefined
-    if (entry.owner !== binding.owner || entry.repo !== binding.repo) {
-      map.delete(sessionId)
-      await persistSessionMap()
-      return undefined
-    }
-    return entry.branch
+    return map.get(sessionId)
   }
 
   /**
-   * Remember a branch for this session and repository.
+   * Remember a repository and optional branch for this session.
    * @param {{ agent?: any } | undefined} exec - execution context.
-   * @param {Record<string, any>} binding - current binding.
-   * @param {string} branch - chosen branch.
+   * @param {{ owner: string, repo: string, branch?: string }} target - selected target.
    * @returns {Promise<boolean>} whether a session id was available.
    */
-  async function rememberSessionBranch(exec, binding, branch) {
+  async function rememberSessionTarget(exec, target) {
     const sessionId = sessionIdOf(exec)
     if (sessionId === undefined) return false
     const map = await loadSessionMap()
-    map.set(sessionId, { owner: binding.owner, repo: binding.repo, branch })
+    map.set(sessionId, {
+      owner: target.owner,
+      repo: target.repo,
+      ...(typeof target.branch === 'string' && target.branch !== '' ? { branch: target.branch } : {}),
+    })
     await persistSessionMap()
     return true
   }
 
   /**
-   * Branch choices offered in the first-commit question.
-   * @param {Record<string, any>} binding - current binding.
-   * @returns {Promise<string[]>} branch names, bound and default first.
+   * Forget the repository and branch chosen for this session.
+   * @param {{ agent?: any } | undefined} exec - execution context.
+   * @returns {Promise<boolean>} whether a session id was available.
    */
-  async function branchChoices(binding) {
+  async function clearSessionTarget(exec) {
+    const sessionId = sessionIdOf(exec)
+    if (sessionId === undefined) return false
+    const map = await loadSessionMap()
+    map.delete(sessionId)
+    await persistSessionMap()
+    return true
+  }
+
+  /**
+   * Repository choices offered in the first-use question. The configured
+   * default repository stays first, then recently updated repositories.
+   * @param {Record<string, any>} binding - current binding.
+   * @returns {Promise<string[]>} full names.
+   */
+  async function repoChoices(binding) {
     try {
-      const result = await branches()
-      const names = result.branches.map((entry) => entry.name)
-      const preferred = [binding.branch, binding.defaultBranch].filter((name) => typeof name === 'string' && name !== '')
+      const result = await listRepos({ query: '' })
+      const preferred = binding.repo ? `${binding.owner}/${binding.repo}` : ''
+      const names = result.repos.map((entry) => entry.fullName)
+      return [...new Set([...(preferred !== '' ? [preferred] : []), ...names])].slice(0, 12)
+    } catch {
+      return []
+    }
+  }
+
+  /**
+   * Ask which repository this task uses.
+   * @param {{ agent?: any, signal?: AbortSignal } | undefined} exec - execution context.
+   * @param {Record<string, any>} binding - current binding.
+   * @returns {Promise<{ kind: 'chosen', owner: string, repo: string, defaultBranch: string } | { kind: 'cancelled' } | { kind: 'unavailable' } | { kind: 'failed' }>} outcome.
+   */
+  async function askForRepo(exec, binding) {
+    const questions = ctx.get('userQuestions')
+    if (questions === undefined || exec?.agent === undefined) return { kind: 'unavailable' }
+    const names = await repoChoices(binding)
+    const options = names.map((name) => ({
+      label: name,
+      ...(binding.repo !== undefined && name === `${binding.owner}/${binding.repo}` ? { description: 'Default repository' } : {}),
+    }))
+    try {
+      const answer = await questions.ask({
+        questions: [{
+          id: 'github-repository',
+          header: '任务仓库',
+          question: '选择这个任务使用的 GitHub 仓库，或直接输入 owner/repo。之后可随时在输入框左侧切换。',
+          ...(options.length === 0 ? {} : { options }),
+        }],
+        agent: exec.agent,
+        signal: exec.signal,
+      })
+      const item = answer.answers.find((entry) => entry.id === 'github-repository')
+      if (item === undefined) return { kind: 'cancelled' }
+      const custom = typeof item.custom === 'string' ? item.custom.trim() : ''
+      const selected = Array.isArray(item.selected) ? item.selected : []
+      const chosen = custom !== '' ? custom : selected[0]
+      if (typeof chosen !== 'string' || chosen.trim() === '') return { kind: 'cancelled' }
+      const parts = chosen.trim().split('/')
+      const owner = parts.length > 1 ? (parts[0] ?? '') : (binding.owner ?? '')
+      const repo = parts.length > 1 ? parts.slice(1).join('/') : chosen.trim()
+      if (owner === '' || repo === '') return { kind: 'failed' }
+      const token = await tokenInfo(binding)
+      if (token === undefined) return { kind: 'failed' }
+      const info = await repoInfo(owner, repo, token.value)
+      return { kind: 'chosen', owner: info.owner, repo: info.repo, defaultBranch: info.defaultBranch }
+    } catch {
+      return { kind: 'failed' }
+    }
+  }
+
+  /**
+   * Branch choices offered in the first-write question.
+   * @param {Record<string, any>} binding - current binding.
+   * @param {{ owner: string, repo: string, defaultBranch?: string }} target - repository.
+   * @returns {Promise<string[]>} branch names, default and remembered first.
+   */
+  async function branchChoices(binding, target) {
+    try {
+      const token = await tokenInfo(binding)
+      if (token === undefined) return []
+      const rows = await branchRows(target.owner, target.repo, token.value)
+      const names = rows.map((entry) => entry.name)
+      const preferred = [target.defaultBranch, binding.branch].filter((name) => typeof name === 'string' && name !== '')
       return [...new Set([...preferred, ...names])].slice(0, 12)
     } catch {
       return []
@@ -443,25 +526,26 @@ export function apply(ctx, rawConfig) {
   }
 
   /**
-   * Ask the user which branch this session commits to.
+   * Ask which branch this task uses for one repository.
    * @param {{ agent?: any, signal?: AbortSignal } | undefined} exec - execution context.
    * @param {Record<string, any>} binding - current binding.
+   * @param {{ owner: string, repo: string, defaultBranch?: string }} target - repository.
    * @returns {Promise<{ kind: 'chosen', branch: string } | { kind: 'cancelled' } | { kind: 'unavailable' } | { kind: 'failed' }>} outcome.
    */
-  async function askForBranch(exec, binding) {
+  async function askForBranch(exec, binding, target) {
     const questions = ctx.get('userQuestions')
     if (questions === undefined || exec?.agent === undefined) return { kind: 'unavailable' }
-    const names = await branchChoices(binding)
+    const names = await branchChoices(binding, target)
     const options = names.map((name) => ({
       label: name,
-      ...(name === binding.branch ? { description: 'Currently bound branch' } : {}),
+      ...(name === target.defaultBranch ? { description: 'Repository default branch' } : {}),
     }))
     try {
       const answer = await questions.ask({
         questions: [{
           id: 'github-branch',
-          header: '提交分支',
-          question: `选择要提交到 ${binding.owner}/${binding.repo} 的分支，或直接输入新分支名称。`,
+          header: '任务分支',
+          question: `选择这个任务使用的 ${target.owner}/${target.repo} 分支，或直接输入新分支名称。`,
           ...(options.length === 0 ? {} : { options }),
         }],
         agent: exec.agent,
@@ -480,29 +564,128 @@ export function apply(ctx, rawConfig) {
   }
 
   /**
-   * Resolve the branch for one commit: explicit argument, session memory, or a
-   * first-commit question. A caller without interactive support receives a
-   * selection request instead of a write.
+   * Resolve this task's repository and branch. An explicit repo/branch wins,
+   * then the session's remembered target, then an interactive question. Reads
+   * may use the repository default branch; the first write asks for a branch.
    * @param {{ agent?: any, signal?: AbortSignal } | undefined} exec - execution context.
    * @param {Record<string, any>} binding - current binding.
-   * @param {{ branch?: unknown }} input - action input.
-   * @returns {Promise<{ kind: 'chosen', branch: string } | { kind: 'cancelled' } | { kind: 'select', branches: string[] }>} resolution.
+   * @param {{ repo?: unknown, owner?: unknown, branch?: unknown }} input - action input.
+   * @param {{ requireBranch?: boolean }} options - whether a write needs a branch.
+   * @returns {Promise<Record<string, any>>} ready context, selection request, or cancellation.
    */
-  async function resolveSessionBranch(exec, binding, input) {
-    if (typeof input.branch === 'string' && input.branch.trim() !== '') {
-      const branch = branchName(input.branch)
-      await rememberSessionBranch(exec, binding, branch)
-      return { kind: 'chosen', branch }
+  async function resolveSessionTarget(exec, binding, input, options = {}) {
+    const requireBranch = options.requireBranch === true
+    const token = await tokenInfo(binding)
+    if (token === undefined) {
+      throw new GithubError('unauthenticated', 'The bound token is missing. Bind again in Settings > GitHub.')
     }
-    const stored = await storedSessionBranch(exec, binding)
-    if (stored !== undefined) return { kind: 'chosen', branch: stored }
-    const asked = await askForBranch(exec, binding)
-    if (asked.kind === 'chosen') {
-      await rememberSessionBranch(exec, binding, asked.branch)
-      return asked
+    const explicit = normalizeTarget(input)
+    const explicitBranch = typeof input.branch === 'string' ? input.branch.trim() : ''
+    const hasSession = sessionIdOf(exec) !== undefined
+    const interactive = hasSession && exec?.agent !== undefined
+    const stored = await storedSessionTarget(exec)
+    let owner = ''
+    let repo = ''
+    let branch = ''
+    let defaultBranch = ''
+    let remember = false
+
+    if (explicit.repo !== '') {
+      owner = explicit.owner !== '' ? explicit.owner : (stored?.owner ?? binding.owner ?? '')
+      repo = explicit.repo
+      remember = true
+    } else if (stored !== undefined) {
+      owner = stored.owner
+      repo = stored.repo
+      branch = typeof stored.branch === 'string' ? stored.branch : ''
+    } else if (binding.repo !== undefined) {
+      owner = binding.owner ?? ''
+      repo = binding.repo
+      defaultBranch = binding.defaultBranch ?? binding.branch ?? ''
     }
-    if (asked.kind === 'cancelled') return { kind: 'cancelled' }
-    return { kind: 'select', branches: await branchChoices(binding) }
+
+    if (repo === '') {
+      if (exec === undefined) {
+        throw new GithubError('no-repository', 'Choose a repository in the task picker or Settings > GitHub first.')
+      }
+      if (!interactive) {
+        return { kind: 'repo-select', repositories: await repoChoices(binding) }
+      }
+      const asked = await askForRepo(exec, binding)
+      if (asked.kind === 'cancelled') return { kind: 'cancelled' }
+      if (asked.kind !== 'chosen') {
+        return { kind: 'repo-select', repositories: await repoChoices(binding) }
+      }
+      owner = asked.owner
+      repo = asked.repo
+      defaultBranch = asked.defaultBranch
+      remember = true
+    }
+    if (owner === '') throw new GithubError('bad-request', 'A repository owner is required.')
+
+    if (defaultBranch === '' && owner === binding.owner && repo === binding.repo) {
+      defaultBranch = binding.defaultBranch ?? binding.branch ?? ''
+    }
+    if (defaultBranch === '' || owner !== binding.owner || repo !== binding.repo) {
+      const info = await repoInfo(owner, repo, token.value)
+      defaultBranch = info.defaultBranch
+    }
+    if (explicitBranch !== '') {
+      branch = branchName(explicitBranch)
+      remember = true
+    } else if (branch === '') {
+      if (requireBranch && interactive) {
+        const asked = await askForBranch(exec, binding, { owner, repo, defaultBranch })
+        if (asked.kind === 'cancelled') return { kind: 'cancelled' }
+        if (asked.kind !== 'chosen') {
+          return {
+            kind: 'branch-select',
+            owner,
+            repo,
+            branches: (await branchRows(owner, repo, token.value)).map((entry) => entry.name),
+          }
+        }
+        branch = asked.branch
+        remember = true
+      } else {
+        branch = defaultBranch
+      }
+    }
+
+    if (remember) {
+      await rememberSessionTarget(exec, {
+        owner,
+        repo,
+        ...(branch !== '' ? { branch } : {}),
+      })
+    }
+    return { kind: 'ready', owner, repo, branch, defaultBranch, binding, token }
+  }
+
+  /**
+   * Shape a non-ready target result for a tool reply.
+   * @param {Record<string, any>} resolved - target resolution.
+   * @returns {Record<string, any> | undefined} tool reply, or undefined when ready.
+   */
+  function targetReply(resolved) {
+    if (resolved.kind === 'ready') return undefined
+    if (resolved.kind === 'cancelled') return { cancelled: true, reason: 'repository-selection-cancelled' }
+    if (resolved.kind === 'repo-select') {
+      return {
+        repositorySelectionRequired: true,
+        repositories: resolved.repositories,
+        instructions: 'Ask the user which repository this task should use, then call the action again with repo set (and branch when writing).',
+      }
+    }
+    if (resolved.kind === 'branch-select') {
+      return {
+        branchSelectionRequired: true,
+        repository: `${resolved.owner}/${resolved.repo}`,
+        branches: resolved.branches,
+        instructions: 'Ask the user which branch this task should use, then call the action again with branch set.',
+      }
+    }
+    return { cancelled: true, reason: 'repository-selection-cancelled' }
   }
 
   /**
@@ -774,15 +957,37 @@ export function apply(ctx, rawConfig) {
   }
 
   /**
+   * Read one repository's identity and default branch.
+   * @param {string} owner - repository owner.
+   * @param {string} repo - repository name.
+   * @param {string} token - personal access token.
+   * @returns {Promise<{ owner: string, repo: string, defaultBranch: string, fullName: string, private: boolean }>} repository facts.
+   */
+  async function repoInfo(owner, repo, token) {
+    const data = await requestJson('GET', `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, { token })
+    if (data === null || typeof data !== 'object' || typeof data.name !== 'string' || data.name === '') {
+      throw new GithubError('not-found', `Repository ${owner}/${repo} is not accessible.`)
+    }
+    return {
+      owner: typeof data.owner?.login === 'string' ? data.owner.login : owner,
+      repo: data.name,
+      defaultBranch: typeof data.default_branch === 'string' ? data.default_branch : '',
+      fullName: typeof data.full_name === 'string' ? data.full_name : `${owner}/${repo}`,
+      private: data.private === true,
+    }
+  }
+
+  /**
    * Read the current binding and token state.
-   * @param {{ verify?: boolean }} options - whether to confirm the token with GitHub.
+   * @param {{ verify?: boolean, exec?: { agent?: any } }} options - whether to confirm the token with GitHub and include the task target.
    * @returns {Promise<Record<string, any>>} status view.
    */
   async function status(options = {}) {
     const binding = await readBinding()
     const token = await tokenInfo(binding)
     const result = {
-      bound: Boolean(binding?.owner && binding?.repo),
+      bound: Boolean(binding?.owner),
+      accountScope: true,
       owner: binding?.owner ?? null,
       repo: binding?.repo ?? null,
       branch: binding?.branch ?? null,
@@ -795,6 +1000,9 @@ export function apply(ctx, rawConfig) {
       tokenRef,
       apiBase,
       maxFileBytes,
+    }
+    if (options.exec !== undefined) {
+      result.session = (await storedSessionTarget(options.exec)) ?? null
     }
     if (options.verify === true) {
       if (token === undefined) {
@@ -826,15 +1034,12 @@ export function apply(ctx, rawConfig) {
   }
 
   /**
-   * Bind a repository and store the token record.
+   * Bind a GitHub account (owner-wide) and optionally a default repository.
    * @param {{ token?: unknown, owner?: unknown, repo?: unknown, branch?: unknown }} input - binding form.
    * @returns {Promise<Record<string, any>>} the new status.
    */
   async function bind(input = {}) {
-    const { owner, repo } = normalizeTarget(input)
-    if (owner === '' || repo === '') {
-      throw new GithubError('bad-request', 'Both the owner and the repository name are required.')
-    }
+    const { owner: requestedOwner, repo } = normalizeTarget(input)
     const provided = typeof input.token === 'string' ? input.token.trim() : ''
     const existing = await readBinding()
     const token = provided !== '' ? provided : (await tokenInfo(existing))?.value
@@ -842,9 +1047,20 @@ export function apply(ctx, rawConfig) {
       throw new GithubError('unauthenticated', 'A GitHub personal access token is required for the first binding.')
     }
     const me = await requestJson('GET', '/user', { token })
-    const target = await requestJson('GET', `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, { token })
-    const requested = typeof input.branch === 'string' ? input.branch.trim() : ''
-    const branch = requested !== '' ? requested : (typeof target?.default_branch === 'string' ? target.default_branch : '')
+    const owner = requestedOwner !== '' ? requestedOwner : (typeof me?.login === 'string' ? me.login : '')
+    if (owner === '') {
+      throw new GithubError('bad-request', 'An account or organization owner is required.')
+    }
+    let defaultRepo = ''
+    let defaultBranch = ''
+    if (repo !== '') {
+      const target = await requestJson('GET', `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, { token })
+      defaultRepo = typeof target?.name === 'string' ? target.name : repo
+      const requested = typeof input.branch === 'string' ? input.branch.trim() : ''
+      defaultBranch = requested !== ''
+        ? branchName(requested)
+        : (typeof target?.default_branch === 'string' ? target.default_branch : '')
+    }
     const store = credentialsOf()
     if (store === undefined) {
       throw new GithubError('unavailable', 'Credential storage is unavailable in this profile, so the binding cannot be saved.')
@@ -852,14 +1068,12 @@ export function apply(ctx, rawConfig) {
     await store.modifyRecord(RECORD_KEY, async () => {
       const payload = {
         ...(provided !== '' ? { token: provided } : existing?.token !== undefined ? { token: existing.token } : {}),
-        owner: typeof target?.owner?.login === 'string' ? target.owner.login : owner,
-        repo: typeof target?.name === 'string' ? target.name : repo,
-        branch,
-        defaultBranch: typeof target?.default_branch === 'string' ? target.default_branch : branch,
+        owner,
         login: typeof me?.login === 'string' ? me.login : undefined,
         avatarUrl: typeof me?.avatar_url === 'string' ? me.avatar_url : undefined,
         host: new URL(apiBase).host,
         boundAt: new Date().toISOString(),
+        ...(defaultRepo !== '' ? { repo: defaultRepo, branch: defaultBranch, defaultBranch } : {}),
       }
       for (const key of Object.keys(payload)) {
         if (payload[key] === undefined) delete payload[key]
@@ -886,13 +1100,13 @@ export function apply(ctx, rawConfig) {
   }
 
   /**
-   * Resolve the bound repository and token, or fail with a useful reason.
-   * @returns {Promise<{ binding: Record<string, any>, owner: string, repo: string, branch: string, token: { value: string, source: string } }>} operation context.
+   * Resolve the bound account and token. The repository is chosen per task.
+   * @returns {Promise<{ binding: Record<string, any>, owner: string, token: { value: string, source: string } }>} account context.
    */
-  async function contextOf() {
+  async function accountOf() {
     const binding = await readBinding()
-    if (binding?.owner === undefined || binding?.repo === undefined) {
-      throw new GithubError('not-bound', 'No repository is bound. Open Settings > GitHub and bind one first.')
+    if (binding?.owner === undefined) {
+      throw new GithubError('not-bound', 'No GitHub account is bound. Open Settings > GitHub and bind your token first.')
     }
     const token = await tokenInfo(binding)
     if (token === undefined) {
@@ -901,8 +1115,6 @@ export function apply(ctx, rawConfig) {
     return {
       binding,
       owner: binding.owner,
-      repo: binding.repo,
-      branch: binding.branch ?? binding.defaultBranch ?? '',
       token,
     }
   }
@@ -1076,15 +1288,19 @@ export function apply(ctx, rawConfig) {
 
   /**
    * Create a branch from an existing base branch through the API.
-   * @param {{ branch?: unknown, base?: unknown }} input - branch request.
+   * @param {{ branch?: unknown, base?: unknown, repo?: unknown }} input - branch request.
    * @param {{ agent?: any, signal?: AbortSignal } | undefined} exec - execution facts.
    * @returns {Promise<Record<string, any>>} created branch facts.
    */
   async function createBranch(input = {}, exec) {
-    const { binding, owner, repo, token } = await contextOf()
+    const account = await accountOf()
+    const resolved = await resolveSessionTarget(exec, account.binding, { repo: input.repo }, { requireBranch: false })
+    const refusal = targetReply(resolved)
+    if (refusal !== undefined) return refusal
+    const { owner, repo, branch: taskBranch, defaultBranch, token } = resolved
     const branch = branchName(input.branch)
     const base = branchName(input.base === undefined || input.base === ''
-      ? (binding.branch || binding.defaultBranch || 'main')
+      ? (taskBranch || defaultBranch || 'main')
       : input.base)
     const repoPath = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`
     const baseRef = await requestJson('GET', `${repoPath}/git/ref/heads/${base}`, { token: token.value })
@@ -1094,7 +1310,7 @@ export function apply(ctx, rawConfig) {
       token: token.value,
       body: { ref: `refs/heads/${branch}`, sha },
     })
-    const remembered = await rememberSessionBranch(exec, binding, branch)
+    const remembered = await rememberSessionTarget(exec, { owner, repo, branch })
     return { branch, base, sha, sessionBranchStored: remembered, url: branchUrl(owner, repo, branch) }
   }
 
@@ -1133,7 +1349,7 @@ export function apply(ctx, rawConfig) {
     if (typeof input.sourceDir !== 'string' || input.sourceDir.trim() === '') {
       throw new GithubError('bad-request', 'sourceDir is required for commit_files.')
     }
-    const { binding, owner, repo, token } = await contextOf()
+    const account = await accountOf()
     const root = workspaceRoot(exec)
     const sourceDir = resolveInWorkspace(root, input.sourceDir)
     let info
@@ -1145,17 +1361,10 @@ export function apply(ctx, rawConfig) {
     if (!info.isDirectory()) throw new GithubError('bad-request', `Source path is not a directory: ${input.sourceDir}`)
     const { files, total } = await collectCommitFiles(sourceDir)
     if (files.length === 0) throw new GithubError('bad-request', `No files found in ${input.sourceDir}.`)
-    const resolved = await resolveSessionBranch(exec, binding, input)
-    if (resolved.kind === 'cancelled') return { cancelled: true, reason: 'branch-selection-cancelled' }
-    if (resolved.kind === 'select') {
-      return {
-        branchSelectionRequired: true,
-        repository: `${owner}/${repo}`,
-        branches: resolved.branches,
-        instructions: 'Ask the user which branch to commit to (an existing branch or a new name); then call commit_files again with branch set.',
-      }
-    }
-    const branch = resolved.branch
+    const resolved = await resolveSessionTarget(exec, account.binding, input, { requireBranch: true })
+    const refusal = targetReply(resolved)
+    if (refusal !== undefined) return refusal
+    const { binding, owner, repo, branch, token } = resolved
     const scan = await scanCollectedFiles(files)
     const decision = await decideScan(exec, scan, input.confirm)
     if (decision.kind === 'cancel') {
@@ -1248,19 +1457,23 @@ export function apply(ctx, rawConfig) {
   }
 
   /**
-   * Clone the bound repository into the workspace.
-   * @param {{ target?: unknown, branch?: unknown }} input - clone request.
-   * @param {{ signal?: AbortSignal } | undefined} exec - execution facts.
+   * Clone the selected repository into the workspace.
+   * @param {{ target?: unknown, branch?: unknown, repo?: unknown }} input - clone request.
+   * @param {{ agent?: any, signal?: AbortSignal } | undefined} exec - execution facts.
    * @returns {Promise<Record<string, any>>} clone facts.
    */
   async function cloneRepository(input = {}, exec) {
-    const { owner, repo, token } = await contextOf()
+    const account = await accountOf()
+    const resolved = await resolveSessionTarget(exec, account.binding, { repo: input.repo, branch: input.branch }, { requireBranch: false })
+    const refusal = targetReply(resolved)
+    if (refusal !== undefined) return refusal
+    const { owner, repo, branch, token } = resolved
     const root = workspaceRoot(exec)
-    const target = resolveInWorkspace(root, input.target, repo)
-    if (target === root) throw new GithubError('bad-request', 'The clone target cannot be the workspace root.')
+    const destination = resolveInWorkspace(root, input.target, repo)
+    if (destination === root) throw new GithubError('bad-request', 'The clone target cannot be the workspace root.')
     let exists = false
     try {
-      const info = await stat(target)
+      const info = await stat(destination)
       if (!info.isDirectory()) throw new GithubError('bad-request', `The clone target is not a directory: ${String(input.target)}`)
       exists = true
     } catch (error) {
@@ -1268,21 +1481,20 @@ export function apply(ctx, rawConfig) {
       if (error?.code !== 'ENOENT') throw error
     }
     if (exists) {
-      const entries = await readdir(target)
+      const entries = await readdir(destination)
       if (entries.length > 0) throw new GithubError('exists', `The clone target is not empty: ${String(input.target)}`)
     }
-    await mkdir(dirname(target), { recursive: true })
-    const branch = typeof input.branch === 'string' && input.branch.trim() !== '' ? branchName(input.branch) : ''
+    await mkdir(dirname(destination), { recursive: true })
     const remote = remoteUrlOf(owner, repo)
     await runGit([
       'clone',
       ...(branch === '' ? [] : ['--branch', branch, '--single-branch']),
       remote,
-      target,
+      destination,
     ], { cwd: root, token: token.value, signal: exec?.signal })
     let head = ''
     try {
-      head = (await runGit(['-C', target, 'rev-parse', '--abbrev-ref', 'HEAD'], {
+      head = (await runGit(['-C', destination, 'rev-parse', '--abbrev-ref', 'HEAD'], {
         cwd: root,
         token: token.value,
         signal: exec?.signal,
@@ -1291,7 +1503,7 @@ export function apply(ctx, rawConfig) {
       // The clone succeeded; an unreadable HEAD only leaves the branch unnamed.
     }
     return {
-      path: relative(root, target).split(sep).join('/'),
+      path: relative(root, destination).split(sep).join('/'),
       branch: head || branch || null,
       remote,
       url: head === '' && branch === '' ? `${webBase()}/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}` : branchUrl(owner, repo, head || branch),
@@ -1306,7 +1518,7 @@ export function apply(ctx, rawConfig) {
    * @returns {Promise<Record<string, any>>} push facts.
    */
   async function pushWorkspace(input = {}, exec) {
-    const { binding, owner, repo, token } = await contextOf()
+    const account = await accountOf()
     const root = workspaceRoot(exec)
     const cwd = resolveInWorkspace(root, input.cwd, '.')
     let info
@@ -1316,17 +1528,10 @@ export function apply(ctx, rawConfig) {
       throw new GithubError('bad-request', `Push directory does not exist: ${String(input.cwd)}`)
     }
     if (!info.isDirectory()) throw new GithubError('bad-request', `Push path is not a directory: ${String(input.cwd)}`)
-    const resolved = await resolveSessionBranch(exec, binding, input)
-    if (resolved.kind === 'cancelled') return { cancelled: true, reason: 'branch-selection-cancelled' }
-    if (resolved.kind === 'select') {
-      return {
-        branchSelectionRequired: true,
-        repository: `${owner}/${repo}`,
-        branches: resolved.branches,
-        instructions: 'Ask the user which branch to push to (an existing branch or a new name); then call push again with branch set.',
-      }
-    }
-    const branch = resolved.branch
+    const resolved = await resolveSessionTarget(exec, account.binding, input, { requireBranch: true })
+    const refusal = targetReply(resolved)
+    if (refusal !== undefined) return refusal
+    const { binding, owner, repo, branch, token } = resolved
     const requestedGit = (args) => runGit(['-C', cwd, ...args], { cwd, token: token.value, signal: exec?.signal })
     let inside = false
     try {
@@ -1433,11 +1638,16 @@ export function apply(ctx, rawConfig) {
 
   /**
    * List one repository directory.
-   * @param {{ path?: unknown, ref?: unknown }} input - directory request.
+   * @param {{ path?: unknown, ref?: unknown, repo?: unknown, branch?: unknown }} input - directory request.
+   * @param {{ agent?: any } | undefined} exec - execution context.
    * @returns {Promise<Record<string, any>>} entries.
    */
-  async function listFiles(input = {}) {
-    const { owner, repo, branch, token } = await contextOf()
+  async function listFiles(input = {}, exec) {
+    const account = await accountOf()
+    const resolved = await resolveSessionTarget(exec, account.binding, input, { requireBranch: false })
+    const refusal = targetReply(resolved)
+    if (refusal !== undefined) return refusal
+    const { owner, repo, branch, token } = resolved
     const path = assertRepoPath(typeof input.path === 'string' ? input.path.trim() : '', { allowEmpty: true })
     const ref = typeof input.ref === 'string' && input.ref.trim() !== '' ? input.ref.trim() : branch
     const result = await requestJson('GET', contentsPath(owner, repo, path, ref), { token: token.value })
@@ -1452,33 +1662,60 @@ export function apply(ctx, rawConfig) {
       if (a.type !== b.type) return a.type === 'directory' ? -1 : 1
       return a.name.localeCompare(b.name)
     })
-    return { path, ref, entries }
+    return { repository: `${owner}/${repo}`, path, ref, entries }
+  }
+
+  /**
+   * List repository branches with one token.
+   * @param {string} owner - repository owner.
+   * @param {string} repo - repository name.
+   * @param {string} token - personal access token.
+   * @returns {Promise<Array<{ name: string, protected: boolean, sha: string | null }>>} branches.
+   */
+  async function branchRows(owner, repo, token) {
+    const result = await requestJson('GET', `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/branches?per_page=100`, { token })
+    const rows = Array.isArray(result) ? result : []
+    return rows.map((entry) => ({
+      name: entry.name,
+      protected: entry.protected === true,
+      sha: entry.commit?.sha ?? null,
+    }))
   }
 
   /**
    * List repository branches.
+   * @param {{ repo?: unknown, owner?: unknown }} input - repository override.
+   * @param {{ agent?: any } | undefined} exec - execution context.
    * @returns {Promise<Record<string, any>>} branches.
    */
-  async function branches() {
-    const { owner, repo, token } = await contextOf()
-    const result = await requestJson('GET', `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/branches?per_page=100`, { token: token.value })
-    const rows = Array.isArray(result) ? result : []
+  async function branches(input = {}, exec) {
+    const account = await readBinding()
+    if (account?.owner === undefined) {
+      throw new GithubError('not-bound', 'Bind your GitHub account in Settings > GitHub first.')
+    }
+    const token = await tokenInfo(account)
+    if (token === undefined) throw new GithubError('unauthenticated', 'The bound token is missing. Bind again in Settings > GitHub.')
+    const resolved = await resolveSessionTarget(exec, account, input, { requireBranch: false })
+    const refusal = targetReply(resolved)
+    if (refusal !== undefined) return refusal
     return {
-      branches: rows.map((entry) => ({
-        name: entry.name,
-        protected: entry.protected === true,
-        sha: entry.commit?.sha ?? null,
-      })),
+      repository: `${resolved.owner}/${resolved.repo}`,
+      branches: await branchRows(resolved.owner, resolved.repo, token.value),
     }
   }
 
   /**
-   * Download one file from the bound repository.
-   * @param {{ path?: unknown, ref?: unknown }} input - file request.
+   * Download one repository file.
+   * @param {{ path?: unknown, ref?: unknown, repo?: unknown, branch?: unknown }} input - file request.
+   * @param {{ agent?: any } | undefined} exec - execution context.
    * @returns {Promise<Record<string, any>>} file content as UTF-8 text or base64.
    */
-  async function download(input = {}) {
-    const { owner, repo, branch, token } = await contextOf()
+  async function download(input = {}, exec) {
+    const account = await accountOf()
+    const resolved = await resolveSessionTarget(exec, account.binding, input, { requireBranch: false })
+    const refusal = targetReply(resolved)
+    if (refusal !== undefined) return refusal
+    const { owner, repo, branch, token } = resolved
     const path = assertRepoPath(typeof input.path === 'string' ? input.path.trim().replace(/^\/+/, '') : '')
     const ref = typeof input.ref === 'string' && input.ref.trim() !== '' ? input.ref.trim() : branch
     const response = await requestJson('GET', contentsPath(owner, repo, path, ref), {
@@ -1497,6 +1734,7 @@ export function apply(ctx, rawConfig) {
     const text = isText(buffer)
     const webBase = apiBase.replace(/\/api\/v3$/, '')
     return {
+      repository: `${owner}/${repo}`,
       path,
       ref: ref === '' ? null : ref,
       name: basename(path),
@@ -1509,11 +1747,16 @@ export function apply(ctx, rawConfig) {
 
   /**
    * Create or replace one repository file.
-   * @param {{ path?: unknown, content?: unknown, encoding?: unknown, message?: unknown, branch?: unknown }} input - upload request.
+   * @param {{ path?: unknown, content?: unknown, encoding?: unknown, message?: unknown, branch?: unknown, repo?: unknown }} input - upload request.
+   * @param {{ agent?: any } | undefined} exec - execution context.
    * @returns {Promise<Record<string, any>>} commit and content identity.
    */
-  async function upload(input = {}) {
-    const { owner, repo, branch, token } = await contextOf()
+  async function upload(input = {}, exec) {
+    const account = await accountOf()
+    const resolved = await resolveSessionTarget(exec, account.binding, input, { requireBranch: true })
+    const refusal = targetReply(resolved)
+    if (refusal !== undefined) return refusal
+    const { owner, repo, branch, token } = resolved
     const path = assertRepoPath(typeof input.path === 'string' ? input.path.trim().replace(/^\/+/, '') : '')
     const encoding = input.encoding === 'utf8' ? 'utf8' : 'base64'
     const raw = typeof input.content === 'string' ? input.content : ''
@@ -1525,7 +1768,7 @@ export function apply(ctx, rawConfig) {
       throw new GithubError('too-large', `The file is ${buffer.length} bytes; the configured limit is ${maxFileBytes} bytes.`)
     }
     if (buffer.length === 0) throw new GithubError('bad-request', 'The uploaded file is empty.')
-    const ref = typeof input.branch === 'string' && input.branch.trim() !== '' ? input.branch.trim() : branch
+    const ref = branch
     let sha
     try {
       const existing = await requestJson('GET', contentsPath(owner, repo, path, ref), { token: token.value })
@@ -1547,6 +1790,7 @@ export function apply(ctx, rawConfig) {
       },
     })
     return {
+      repository: `${owner}/${repo}`,
       path,
       branch: ref === '' ? null : ref,
       size: buffer.length,
@@ -1558,14 +1802,24 @@ export function apply(ctx, rawConfig) {
 
   /**
    * Search repositories, code, or issues.
-   * @param {{ scope?: unknown, query?: unknown }} input - search request.
+   * @param {{ scope?: unknown, query?: unknown, repo?: unknown, branch?: unknown }} input - search request.
+   * @param {{ agent?: any } | undefined} exec - execution context.
    * @returns {Promise<Record<string, any>>} mapped results.
    */
-  async function search(input = {}) {
-    const { owner, repo, token } = await contextOf()
+  async function search(input = {}, exec) {
+    const account = await accountOf()
     const scope = input.scope === 'code' || input.scope === 'issues' ? input.scope : 'repositories'
     let query = typeof input.query === 'string' ? input.query.trim() : ''
     if (query === '') throw new GithubError('bad-request', 'A search query is required.')
+    let owner = ''
+    let repo = ''
+    if (scope !== 'repositories') {
+      const resolved = await resolveSessionTarget(exec, account.binding, input, { requireBranch: false })
+      const refusal = targetReply(resolved)
+      if (refusal !== undefined) return refusal
+      owner = resolved.owner
+      repo = resolved.repo
+    }
     let apiPath
     if (scope === 'repositories') {
       apiPath = `/search/repositories?per_page=30&q=${encodeURIComponent(query)}`
@@ -1575,11 +1829,12 @@ export function apply(ctx, rawConfig) {
     } else {
       apiPath = `/search/issues?per_page=30&sort=updated&order=desc&q=${encodeURIComponent(query)}`
     }
-    const result = await requestJson('GET', apiPath, { token: token.value })
+    const result = await requestJson('GET', apiPath, { token: account.token.value })
     const rows = Array.isArray(result?.items) ? result.items : []
     return {
       scope,
       query,
+      repository: owner === '' ? null : `${owner}/${repo}`,
       total: typeof result?.total_count === 'number' ? result.total_count : rows.length,
       items: rows.map((item) => scope === 'repositories'
         ? {
@@ -1614,14 +1869,23 @@ export function apply(ctx, rawConfig) {
     const token = await tokenInfo(binding)
     if (token === undefined) throw new GithubError('unauthenticated', 'Bind a GitHub account in Settings > GitHub first.')
     const query = typeof input.query === 'string' ? input.query.trim() : ''
-    const apiPath = query !== ''
-      ? `/search/repositories?per_page=30&q=${encodeURIComponent(query)}`
-      : '/user/repos?per_page=50&sort=updated&affiliation=owner,collaborator,organization_member'
-    const result = await requestJson('GET', apiPath, { token: token.value })
-    const rows = Array.isArray(result) ? result : Array.isArray(result?.items) ? result.items : []
+    let rows = []
+    if (query !== '') {
+      const result = await requestJson('GET', `/search/repositories?per_page=30&q=${encodeURIComponent(query)}`, { token: token.value })
+      rows = Array.isArray(result?.items) ? result.items : []
+    } else {
+      for (let page = 1; page <= 5; page += 1) {
+        const pageRows = await requestJson('GET', `/user/repos?per_page=100&page=${page}&sort=updated&affiliation=owner,collaborator,organization_member`, { token: token.value })
+        if (!Array.isArray(pageRows)) break
+        rows.push(...pageRows)
+        if (pageRows.length < 100) break
+      }
+    }
     return {
-      total: typeof result?.total_count === 'number' ? result.total_count : rows.length,
+      total: rows.length,
       repos: rows.map((entry) => ({
+        owner: typeof entry.owner?.login === 'string' ? entry.owner.login : String(entry.full_name ?? '').split('/')[0],
+        name: typeof entry.name === 'string' ? entry.name : String(entry.full_name ?? '').split('/').slice(1).join('/'),
         fullName: entry.full_name,
         private: entry.private === true,
         description: entry.description ?? '',
@@ -1629,6 +1893,42 @@ export function apply(ctx, rawConfig) {
         updatedAt: entry.updated_at ?? '',
         htmlUrl: entry.html_url,
       })),
+    }
+  }
+
+  /**
+   * Read or set the repository and branch attached to one task/session.
+   * @param {{ sessionId?: unknown, repo?: unknown, owner?: unknown, branch?: unknown, clear?: unknown }} input - session target request.
+   * @returns {Promise<Record<string, any>>} current or updated target.
+   */
+  async function sessionTargetView(input = {}) {
+    const sessionId = typeof input.sessionId === 'string' ? input.sessionId.trim() : ''
+    if (sessionId === '' || sessionId.length > 200) {
+      throw new GithubError('bad-request', 'A valid sessionId is required.')
+    }
+    const map = await loadSessionMap()
+    if (input.clear === true) {
+      map.delete(sessionId)
+      await persistSessionMap()
+      return { target: null }
+    }
+    const requestedRepo = typeof input.repo === 'string' ? input.repo.trim() : ''
+    if (requestedRepo === '') {
+      return { target: map.get(sessionId) ?? null }
+    }
+    const account = await accountOf()
+    const { owner: requestedOwner, repo } = normalizeTarget({ owner: input.owner, repo: requestedRepo })
+    if (repo === '') throw new GithubError('bad-request', 'A repository name is required.')
+    const owner = requestedOwner !== '' ? requestedOwner : account.owner
+    const info = await repoInfo(owner, repo, account.token.value)
+    const requestedBranch = typeof input.branch === 'string' ? input.branch.trim() : ''
+    const branch = requestedBranch !== '' ? branchName(requestedBranch) : info.defaultBranch
+    if (branch === '') throw new GithubError('not-found', `Repository ${info.fullName} has no usable default branch.`)
+    map.set(sessionId, { owner: info.owner, repo: info.repo, branch })
+    await persistSessionMap()
+    return {
+      target: { owner: info.owner, repo: info.repo, branch },
+      repository: info.fullName,
     }
   }
 
@@ -1643,6 +1943,7 @@ export function apply(ctx, rawConfig) {
     download,
     upload,
     search,
+    session_target: sessionTargetView,
     reveal_token: revealToken,
   }
 
@@ -1710,8 +2011,34 @@ export function apply(ctx, rawConfig) {
     ctx.effect(() => systemPrompt.section({
       name: 'github-integration',
       order: 1900,
-      text: 'GitHub operations use the account and repository bound in Settings > GitHub. When the `github` tool is available, use it for GitHub status, repository/branch/file reads, download, upload, search, branch creation, multi-file commits, clone, and push before `bash`, `git`, or `gh`. On the first push, upload, or commit in a session, the tool asks the user to choose an existing branch or type a new branch, then reuses that choice for later writes in the same session. Before writing, it scans the files for private keys, tokens, environment files, and temporary files, and asks the user to confirm any finding. Do not pass `branch` or `confirm` to skip these interactions unless the user explicitly chose the branch or approved the findings. If the tool reports branchSelectionRequired or requiresConfirmation, ask the user with ask_user_question and retry. Never ask for a token in chat.',
+      text: 'GitHub operations use the account bound in Settings > GitHub, which covers every repository the token can access. The repository and branch belong to the current task/session: the user can choose them with the GitHub selectors at the left of the composer, or ask you to change them with the github tool action "session". When the user names a repository or branch, pass repo/branch explicitly; otherwise the tool asks on the first repository action and remembers both for the session. Use the github tool for GitHub status, repository/branch/file reads, download, upload, search, branch creation, multi-file commits, clone, and push before bash, git, or gh. Before writing, it scans the files for private keys, tokens, environment files, and temporary files, and asks the user to confirm any finding. Do not pass repo, branch, or confirm to skip these interactions unless the user explicitly chose them or approved the findings. If the tool reports repositorySelectionRequired, branchSelectionRequired, or requiresConfirmation, ask the user with ask_user_question and retry. Never ask for a token in chat.',
     }), 'github-integration: routing section')
+  }
+
+  /**
+   * Read or change the repository and branch of the current task.
+   * @param {{ repo?: unknown, branch?: unknown, clear?: unknown }} input - task target request.
+   * @param {{ agent?: any, signal?: AbortSignal } | undefined} exec - tool execution context.
+   * @returns {Promise<Record<string, any>>} current or updated target.
+   */
+  async function sessionAction(input = {}, exec) {
+    const binding = await readBinding()
+    if (binding?.owner === undefined) {
+      throw new GithubError('not-bound', 'Bind your GitHub account in Settings > GitHub first.')
+    }
+    if (input.clear === true) {
+      await clearSessionTarget(exec)
+      return { target: null }
+    }
+    if (input.repo === undefined && input.branch === undefined) {
+      return { target: (await storedSessionTarget(exec)) ?? null }
+    }
+    const resolved = await resolveSessionTarget(exec, binding, input, { requireBranch: true })
+    const refusal = targetReply(resolved)
+    if (refusal !== undefined) return refusal
+    return {
+      target: { owner: resolved.owner, repo: resolved.repo, branch: resolved.branch },
+    }
   }
 
   /**
@@ -1726,25 +2053,26 @@ export function apply(ctx, rawConfig) {
 
   ctx.effect(() => ctx.tools.register({
     name: 'github',
-    description: 'Use this tool for GitHub operations before shell git/gh. The account and repository are bound in Settings > GitHub; never ask the user for a token in chat. On the first push, upload, or commit in a session it asks the user to choose a branch and remembers it for later writes; before writing it scans for keys, secrets, environment files, and temporary files and asks for confirmation when needed. Actions: status, list_repos, search, branches, list_files, download, upload (one file to a branch), create_branch, commit_files (a local folder as one commit; creates the branch when missing), clone (git clone into the workspace), push (commit and push the whole workspace directory with git).',
+    description: 'Use this tool for GitHub operations before shell git/gh. The GitHub account is bound in Settings > GitHub, covering every repository the token can reach. Each task/session has its own repository and branch, chosen with action "session" or the picker at the left of the composer; never ask for a token in chat. On the first repository action without a task target the tool asks for the repository; writes also ask for a branch, then remembers both for this session. Before writing it scans for keys, secrets, environment files, and temporary files and asks for confirmation when needed. Actions: status, session, list_repos, search, branches, list_files, download, upload (one file to a branch), create_branch, commit_files (a local folder as one commit; creates the branch when missing), clone (git clone into the workspace), push (commit and push the whole workspace directory with git).',
     parameters: {
       action: {
         type: 'string',
         required: true,
         enum: [
-          'status', 'list_repos', 'search', 'branches', 'list_files', 'download', 'upload',
+          'status', 'session', 'list_repos', 'search', 'branches', 'list_files', 'download', 'upload',
           'create_branch', 'commit_files', 'clone', 'push',
         ],
         description: 'The operation to run.',
       },
+      repo: { type: 'string', description: 'Repository owner/name or name for this call; overrides the task repository and is remembered for this session.' },
       query: { type: 'string', description: 'Search text, or a filter for list_repos.' },
       scope: { type: 'string', enum: ['repositories', 'code', 'issues'], description: 'Search scope; defaults to repositories.' },
       path: { type: 'string', description: 'Repository-relative file path for download, or directory path for list_files.' },
-      ref: { type: 'string', description: 'Branch, tag, or commit for download and list_files; defaults to the bound branch.' },
+      ref: { type: 'string', description: 'Branch, tag, or commit for download and list_files; defaults to the task branch.' },
       localPath: { type: 'string', description: 'Workspace-local file to upload; required for upload.' },
       remotePath: { type: 'string', description: 'Target repository path for upload; defaults to the local file name.' },
       message: { type: 'string', description: 'Commit message for upload, commit_files, and push.' },
-      branch: { type: 'string', description: 'Explicit branch for this write; when omitted the session branch is reused, or the user is asked on the first write.' },
+      branch: { type: 'string', description: 'Explicit branch for this call; for writes it is remembered as the task branch. When omitted the task branch is used, or the user is asked on the first write.' },
       base: { type: 'string', description: 'Base branch for create_branch, and for a new branch created by commit_files, upload, or push.' },
       sourceDir: { type: 'string', description: 'Workspace-relative or absolute folder committed by commit_files; required for that action.' },
       repoDir: { type: 'string', description: 'Target folder inside the repository for commit_files; defaults to the repository root.' },
@@ -1752,6 +2080,7 @@ export function apply(ctx, rawConfig) {
       cwd: { type: 'string', description: 'Workspace-relative directory pushed by push; defaults to the workspace root.' },
       init: { type: 'boolean', description: 'For push: initialize a git repository when the directory has none.' },
       setRemote: { type: 'boolean', description: 'For push: replace an existing origin that points at another repository.' },
+      clear: { type: 'boolean', description: 'For session: forget the current task repository and branch.' },
       confirm: { type: 'boolean', description: 'For upload, commit_files, and push: proceed after the user explicitly approved the scan findings. Do not set without that approval.' },
     },
     output: {
@@ -1761,20 +2090,23 @@ export function apply(ctx, rawConfig) {
     async execute(args, exec) {
       switch (args.action) {
         case 'status':
-          return await status({ verify: true })
+          return await status({ verify: true, exec })
+        case 'session':
+          return await sessionAction({ repo: args.repo, branch: args.branch, clear: args.clear }, exec)
         case 'list_repos':
           return await listRepos({ query: args.query })
         case 'search':
-          return await search({ scope: args.scope, query: args.query })
+          return await search({ scope: args.scope, query: args.query, repo: args.repo, branch: args.branch }, exec)
         case 'branches':
-          return await branches()
+          return await branches({ repo: args.repo }, exec)
         case 'list_files':
-          return await listFiles({ path: args.path, ref: args.ref })
+          return await listFiles({ path: args.path, ref: args.ref, repo: args.repo }, exec)
         case 'download': {
           if (typeof args.path !== 'string' || args.path.trim() === '') {
             throw new GithubError('bad-request', '`path` is required for download.')
           }
-          const result = await download({ path: args.path, ref: args.ref })
+          const result = await download({ path: args.path, ref: args.ref, repo: args.repo }, exec)
+          if (typeof result.size !== 'number') return result
           if (result.size > TOOL_TEXT_LIMIT) {
             return {
               ...result,
@@ -1808,17 +2140,11 @@ export function apply(ctx, rawConfig) {
           const remotePath = typeof args.remotePath === 'string' && args.remotePath.trim() !== ''
             ? args.remotePath.trim()
             : basename(target.displayPath ?? args.localPath)
-          const context = await contextOf()
-          const resolved = await resolveSessionBranch(exec, context.binding, { branch: args.branch })
-          if (resolved.kind === 'cancelled') return { cancelled: true, reason: 'branch-selection-cancelled' }
-          if (resolved.kind === 'select') {
-            return {
-              branchSelectionRequired: true,
-              repository: `${context.owner}/${context.repo}`,
-              branches: resolved.branches,
-              instructions: 'Ask the user which branch to upload to (an existing branch or a new name); then call upload again with branch set.',
-            }
-          }
+          const account = await accountOf()
+          const resolved = await resolveSessionTarget(exec, account.binding, { repo: args.repo, branch: args.branch }, { requireBranch: true })
+          const refusal = targetReply(resolved)
+          if (refusal !== undefined) return refusal
+          const { owner, repo, branch, token, defaultBranch } = resolved
           const buffer = Buffer.from(bytes)
           const scan = { findings: scanBuffer(remotePath, buffer), checked: 1, truncated: false }
           const decision = await decideScan(exec, scan, args.confirm)
@@ -1832,27 +2158,23 @@ export function apply(ctx, rawConfig) {
               instructions: 'Show the scan findings to the user; after explicit approval, call upload again with confirm=true.',
             }
           }
-          await ensureBranch(
-            context.owner,
-            context.repo,
-            context.token.value,
-            resolved.branch,
-            args.base ?? context.binding.defaultBranch,
-          )
+          await ensureBranch(owner, repo, token.value, branch, args.base ?? defaultBranch)
           const result = await upload({
             path: remotePath,
             content: buffer.toString('base64'),
             encoding: 'base64',
             message: args.message,
-            branch: resolved.branch,
-          })
-          return { ...result, branch: resolved.branch, scan: scanSummary(scan) }
+            repo: `${owner}/${repo}`,
+            branch,
+          }, exec)
+          return { ...result, scan: scanSummary(scan) }
         }
         case 'create_branch':
-          return await createBranch({ branch: args.branch, base: args.base }, exec)
+          return await createBranch({ branch: args.branch, base: args.base, repo: args.repo }, exec)
         case 'commit_files':
           return await commitFiles({
             sourceDir: args.sourceDir,
+            repo: args.repo,
             branch: args.branch,
             base: args.base,
             repoDir: args.repoDir,
@@ -1860,10 +2182,11 @@ export function apply(ctx, rawConfig) {
             confirm: args.confirm,
           }, exec)
         case 'clone':
-          return await cloneRepository({ target: args.target, branch: args.branch }, exec)
+          return await cloneRepository({ target: args.target, branch: args.branch, repo: args.repo }, exec)
         case 'push':
           return await pushWorkspace({
             cwd: args.cwd,
+            repo: args.repo,
             branch: args.branch,
             message: args.message,
             init: args.init,

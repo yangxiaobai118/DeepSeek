@@ -568,7 +568,7 @@ window.__ModuleLoader__.load({
           const [login, setLogin] = React.useState('')
           const [menuOpen, setMenuOpen] = React.useState(false)
           const [submenu, setSubmenu] = React.useState('')
-          const [submenuOffset, setSubmenuOffset] = React.useState({ left: 0, top: 0, height: 320 })
+          const [submenuOffset, setSubmenuOffset] = React.useState({ left: 0, top: 0, maxHeight: 320, flipped: false })
           const [repoFilter, setRepoFilter] = React.useState('')
           const anchorRef = React.useRef(null)
           const buttonRef = React.useRef(null)
@@ -760,15 +760,19 @@ window.__ModuleLoader__.load({
             const viewportWidth = typeof window?.innerWidth === 'number' ? window.innerWidth : 360
             const viewportHeight = typeof window?.innerHeight === 'number' ? window.innerHeight : 640
             const width = Math.min(260, Math.max(200, viewportWidth - 20))
-            const height = Math.min(320, Math.max(160, viewportHeight - 24))
             const left = menuRect.left + menuRect.width + 6 + width > viewportWidth - 8
               ? -width - 6
               : menuRect.width + 6
-            const rawTop = rowRect.top - menuRect.top
-            const minTop = 8 - menuRect.top
-            const maxTop = viewportHeight - 8 - height - menuRect.top
-            const top = Math.max(minTop, Math.min(rawTop, Math.max(minTop, maxTop)))
-            setSubmenuOffset({ left, top, height })
+            const spaceBelow = viewportHeight - rowRect.bottom - 8
+            const spaceAbove = rowRect.top - 8
+            const flipped = spaceBelow < 200
+            const maxHeight = Math.max(120, Math.min(320, Math.round(flipped ? spaceAbove : spaceBelow)))
+            setSubmenuOffset({
+              left,
+              top: Math.round((flipped ? rowRect.bottom : rowRect.top) - menuRect.top),
+              maxHeight,
+              flipped,
+            })
             setSubmenu(kind)
           }
           const cancelSubmenuClose = () => {
@@ -846,7 +850,12 @@ window.__ModuleLoader__.load({
             className: 'ghp-taskSubMenu',
             role: 'menu',
             'aria-label': label,
-            style: { left: submenuOffset.left, top: submenuOffset.top, maxHeight: submenuOffset.height },
+            style: {
+              left: submenuOffset.left,
+              top: submenuOffset.top,
+              maxHeight: submenuOffset.maxHeight,
+              transform: submenuOffset.flipped ? 'translateY(-100%)' : undefined,
+            },
             onMouseEnter: cancelSubmenuClose,
             onMouseLeave: closeSubmenuSoon,
           }, panel)

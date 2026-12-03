@@ -272,39 +272,36 @@ window.__ModuleLoader__.load({
 .ghp-menuItem { display: block; width: 100%; padding: 6px 10px; border: 0; border-radius: var(--dsw-radius-xs); background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 1.5; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .ghp-menuItem:hover, .ghp-menuItem:focus-visible { background: var(--dsw-alias-interactive-bg-hover); }
 .ghp-menuItem[data-selected='true'] { color: var(--dsw-alias-link); font-weight: 500; }
-.ghp-taskButton { display: inline-flex; align-items: center; justify-content: center; gap: 1px; width: 30px; height: 28px; padding: 0; border: 0; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; }
-.ghp-taskButton:not(:disabled):hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.ghp-taskButton { appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 1px; width: 30px; height: 28px; padding: 0; border: 0 !important; border-radius: var(--dsw-radius-sm); background: transparent !important; box-shadow: none !important; outline: none; color: var(--dsw-alias-label-secondary); cursor: pointer; }
+.ghp-taskButton:not(:disabled):hover { background: var(--dsw-alias-interactive-bg-hover) !important; color: var(--dsw-alias-label-primary); }
 .ghp-taskButton:disabled { opacity: 0.55; cursor: default; }
 .ghp-taskButton:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 2px; }
 .ghp-taskChevron { display: inline-flex; color: var(--dsw-alias-label-tertiary); transition: transform 0.12s ease; }
 .ghp-taskChevron svg { width: 9px; height: 9px; }
 .ghp-taskChevron[data-open='true'] { transform: rotate(180deg); }
 .ghp-taskBackdrop { position: fixed; inset: 0; z-index: 70; background: transparent; }
-.ghp-taskMenu { box-sizing: border-box; position: fixed; z-index: 80; display: flex; flex-direction: column; width: min(272px, calc(100vw - 20px)); max-height: min(420px, calc(100vh - 20px)); overflow: hidden; padding: 6px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22); }
-.ghp-taskMenuHead { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 2px 6px; }
-.ghp-taskMenuHeadMain { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.ghp-taskMenuBack, .ghp-taskMenuClose { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--dsw-radius-xs); background: transparent; color: var(--dsw-alias-label-tertiary); font: inherit; font-size: 16px; line-height: 1; cursor: pointer; }
-.ghp-taskMenuBack:hover, .ghp-taskMenuClose:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
-.ghp-taskMenuBack:focus-visible, .ghp-taskMenuClose:focus-visible, .ghp-taskMenuRow:focus-visible, .ghp-taskMenuOption:focus-visible, .ghp-taskMenuSearch:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 1px; }
-.ghp-taskMenuTitleWrap { min-width: 0; }
-.ghp-taskMenuTitle { font-size: 12px; font-weight: 600; line-height: 1.5; color: var(--dsw-alias-label-primary); }
-.ghp-taskMenuAccount { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; line-height: 1.4; color: var(--dsw-alias-label-tertiary); }
-.ghp-taskMenuRow { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-primary); font: inherit; text-align: left; cursor: pointer; }
+.ghp-taskMenu { box-sizing: border-box; position: fixed; z-index: 80; display: flex; flex-direction: column; width: min(264px, calc(100vw - 20px)); max-height: min(420px, calc(100vh - 20px)); overflow: hidden; padding: 6px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22); }
+.ghp-taskMenuHead { display: flex; align-items: center; gap: 4px; padding: 2px 2px 4px; }
+.ghp-taskMenuBack { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--dsw-radius-xs); background: transparent; color: var(--dsw-alias-label-tertiary); font: inherit; font-size: 16px; line-height: 1; cursor: pointer; }
+.ghp-taskMenuBack:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.ghp-taskMenuBack:focus-visible, .ghp-taskMenuRow:focus-visible, .ghp-taskMenuOption:focus-visible, .ghp-taskMenuSearch:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 1px; }
+.ghp-taskMenuTitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; line-height: 1.5; color: var(--dsw-alias-label-primary); }
+.ghp-taskMenuRow { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px; border: 0; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-primary); font: inherit; text-align: left; cursor: pointer; }
 .ghp-taskMenuRow:not(:disabled):hover { background: var(--dsw-alias-interactive-bg-hover); }
 .ghp-taskMenuRow:disabled { opacity: 0.55; cursor: default; }
-.ghp-taskMenuRowIcon, .ghp-taskMenuRowChevron { display: inline-flex; flex: none; color: var(--dsw-alias-label-tertiary); }
-.ghp-taskMenuRowText { display: flex; flex: 1; flex-direction: column; gap: 1px; min-width: 0; }
-.ghp-taskMenuRowLabel { font-size: 10px; line-height: 1.4; color: var(--dsw-alias-label-tertiary); }
-.ghp-taskMenuRowValue { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 1.5; }
-.ghp-taskMenuFooter { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; padding: 7px 8px; border-top: 0.5px solid var(--dsw-alias-border-l2); font-size: 10px; line-height: 1.4; color: var(--dsw-alias-label-tertiary); }
-.ghp-taskMenuFooterValue { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 178px; color: var(--dsw-alias-label-secondary); }
+.ghp-taskMenuRowLabel { flex: none; font-size: 12px; font-weight: 500; line-height: 1.5; color: var(--dsw-alias-label-primary); }
+.ghp-taskMenuRowValue { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-size: 12px; line-height: 1.5; color: var(--dsw-alias-label-secondary); }
+.ghp-taskMenuRowChevron { display: inline-flex; flex: none; color: var(--dsw-alias-label-tertiary); }
+.ghp-taskMenuRowChevron svg { width: 10px; height: 10px; }
+.ghp-taskMenuFooterChip { display: inline-flex; align-items: center; align-self: flex-end; gap: 6px; max-width: 100%; margin: 3px 2px 1px auto; padding: 6px 9px; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 1.4; }
+.ghp-taskMenuFooterValue { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 198px; }
+.ghp-taskMenuFooterChevron { display: inline-flex; flex: none; color: var(--dsw-alias-label-tertiary); transform: rotate(180deg); }
+.ghp-taskMenuFooterChevron svg { width: 9px; height: 9px; }
 .ghp-taskMenuSearch { height: 30px; margin: 1px 4px 4px; padding: 0 9px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; }
 .ghp-taskMenuList { display: flex; flex-direction: column; gap: 1px; max-height: 264px; overflow: auto; padding: 1px; }
 .ghp-taskMenuOption { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
 .ghp-taskMenuOption:not(:disabled):hover { background: var(--dsw-alias-interactive-bg-hover); }
 .ghp-taskMenuOption[data-selected='true'] { color: var(--dsw-alias-link); }
-.ghp-taskMenuOptionIcon { display: inline-flex; flex: none; color: var(--dsw-alias-label-tertiary); }
-.ghp-taskMenuOption[data-selected='true'] .ghp-taskMenuOptionIcon { color: inherit; }
 .ghp-taskMenuOptionText { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ghp-taskMenuOptionCheck { display: inline-flex; flex: none; color: var(--dsw-alias-link); }
 .ghp-taskMenuEmpty { margin: 0; padding: 12px 8px; font-size: 11px; line-height: 1.5; color: var(--dsw-alias-label-tertiary); text-align: center; }
@@ -730,43 +727,29 @@ window.__ModuleLoader__.load({
             ? repoOptions
             : repoOptions.filter((entry) => entry.fullName.toLowerCase().includes(filter))
           const menuTitle = view === 'repos' ? t('chooseRepo') : view === 'branches' ? t('chooseBranch') : t('taskRepo')
-          const menuHead = h('div', { className: 'ghp-taskMenuHead' },
-            h('div', { className: 'ghp-taskMenuHeadMain' },
-              view === 'main'
-                ? null
-                : h('button', {
-                    type: 'button',
-                    className: 'ghp-taskMenuBack',
-                    title: t('taskBack'),
-                    'aria-label': t('taskBack'),
-                    onClick: () => { setView('main'); setRepoFilter('') },
-                  }, backIcon()),
-              h('div', { className: 'ghp-taskMenuTitleWrap' },
+          const menuHead = view === 'main'
+            ? null
+            : h('div', { className: 'ghp-taskMenuHead' },
+                h('button', {
+                  type: 'button',
+                  className: 'ghp-taskMenuBack',
+                  title: t('taskBack'),
+                  'aria-label': t('taskBack'),
+                  onClick: () => { setView('main'); setRepoFilter('') },
+                }, backIcon()),
                 h('div', { className: 'ghp-taskMenuTitle' }, menuTitle),
-                view === 'main' && login !== ''
-                  ? h('div', { className: 'ghp-taskMenuAccount' }, `@${login}`)
-                  : null,
-              ),
-            ),
-            h('button', {
-              type: 'button',
-              className: 'ghp-taskMenuClose',
-              title: t('close'),
-              'aria-label': t('close'),
-              onClick: () => { setMenuOpen(false) },
-            }, '×'),
-          )
+              )
+          const currentTarget = repoFull === ''
+            ? t('noRepoSelected')
+            : `${repoFull}${branch === '' ? '' : ` · ${branch}`}`
           const mainPanel = h(React.Fragment, null,
             h('button', {
               type: 'button',
               className: 'ghp-taskMenuRow',
               onClick: () => { setView('repos') },
             },
-              h('span', { className: 'ghp-taskMenuRowIcon' }, repoIcon()),
-              h('span', { className: 'ghp-taskMenuRowText' },
-                h('span', { className: 'ghp-taskMenuRowLabel' }, t('repoRowLabel')),
-                h('span', { className: 'ghp-taskMenuRowValue' }, repoFull === '' ? t('chooseRepo') : repoFull),
-              ),
+              h('span', { className: 'ghp-taskMenuRowLabel' }, t('repoRowLabel')),
+              h('span', { className: 'ghp-taskMenuRowValue' }, repoFull === '' ? t('chooseRepo') : repoFull),
               h('span', { className: 'ghp-taskMenuRowChevron' }, chevronIcon()),
             ),
             h('button', {
@@ -775,19 +758,13 @@ window.__ModuleLoader__.load({
               disabled: repoFull === '',
               onClick: () => { if (repoFull !== '') setView('branches') },
             },
-              h('span', { className: 'ghp-taskMenuRowIcon' }, branchIcon()),
-              h('span', { className: 'ghp-taskMenuRowText' },
-                h('span', { className: 'ghp-taskMenuRowLabel' }, t('branchRowLabel')),
-                h('span', { className: 'ghp-taskMenuRowValue' }, branch === '' ? t('chooseBranch') : branch),
-              ),
+              h('span', { className: 'ghp-taskMenuRowLabel' }, t('branchRowLabel')),
+              h('span', { className: 'ghp-taskMenuRowValue' }, branch === '' ? t('chooseBranch') : branch),
               h('span', { className: 'ghp-taskMenuRowChevron' }, chevronIcon()),
             ),
-            h('div', { className: 'ghp-taskMenuFooter' },
-              h('span', { className: 'ghp-taskMenuFooterLabel' }, t('currentTask')),
-              h('span', {
-                className: 'ghp-taskMenuFooterValue',
-                title: repoFull === '' ? t('noRepoSelected') : `${repoFull}${branch === '' ? '' : ` · ${branch}`}`,
-              }, repoFull === '' ? t('noRepoSelected') : `${repoFull}${branch === '' ? '' : ` · ${branch}`}`),
+            h('div', { className: 'ghp-taskMenuFooterChip', title: currentTarget },
+              h('span', { className: 'ghp-taskMenuFooterValue' }, currentTarget),
+              h('span', { className: 'ghp-taskMenuFooterChevron' }, downChevronIcon()),
             ),
           )
           const reposPanel = h(React.Fragment, null,
@@ -811,7 +788,6 @@ window.__ModuleLoader__.load({
                     disabled: busy,
                     onClick: () => chooseRepo(entry.fullName),
                   },
-                    h('span', { className: 'ghp-taskMenuOptionIcon' }, repoIcon()),
                     h('span', { className: 'ghp-taskMenuOptionText' }, entry.fullName),
                     entry.fullName === repoFull ? h('span', { className: 'ghp-taskMenuOptionCheck' }, checkIcon()) : null,
                   )),
@@ -831,7 +807,6 @@ window.__ModuleLoader__.load({
                         disabled: busy,
                         onClick: () => chooseBranch(name),
                       },
-                        h('span', { className: 'ghp-taskMenuOptionIcon' }, branchIcon()),
                         h('span', { className: 'ghp-taskMenuOptionText' }, name),
                         name === branch ? h('span', { className: 'ghp-taskMenuOptionCheck' }, checkIcon()) : null,
                       )),

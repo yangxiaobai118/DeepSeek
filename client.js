@@ -272,13 +272,16 @@ window.__ModuleLoader__.load({
 .ghp-menuItem { display: block; width: 100%; padding: 6px 10px; border: 0; border-radius: var(--dsw-radius-xs); background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 1.5; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .ghp-menuItem:hover, .ghp-menuItem:focus-visible { background: var(--dsw-alias-interactive-bg-hover); }
 .ghp-menuItem[data-selected='true'] { color: var(--dsw-alias-link); font-weight: 500; }
-.ghp-taskButton { appearance: none; -webkit-appearance: none; display: inline-flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center; justify-content: center; gap: 3px; width: auto !important; min-width: 26px; height: 28px; padding: 0 4px !important; border: 0 !important; border-radius: var(--dsw-radius-sm); background: transparent !important; box-shadow: none !important; outline: none; color: var(--dsw-alias-label-secondary); cursor: pointer; }
+.ghp-taskButton { appearance: none; -webkit-appearance: none; position: relative; display: inline-flex !important; align-items: center; justify-content: center; width: 30px !important; min-width: 30px; height: 28px; padding: 0 !important; border: 0 !important; border-radius: var(--dsw-radius-sm); background: transparent !important; box-shadow: none !important; outline: none; color: var(--dsw-alias-label-secondary); cursor: pointer; }
+.ghp-taskButton > svg { position: absolute; left: 3px; top: 50%; transform: translateY(-50%); }
+.ghp-taskChevronSlot { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); display: inline-flex; }
 .ghp-taskButton:not(:disabled):hover { background: var(--dsw-alias-interactive-bg-hover) !important; color: var(--dsw-alias-label-primary); }
 .ghp-taskButton:disabled { opacity: 0.55; cursor: default; }
 .ghp-taskButton:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 2px; }
 .ghp-taskChevron { display: inline-flex; flex: none; color: var(--dsw-alias-label-tertiary); transition: transform 0.12s ease; }
+.ghp-taskChevronSlot .ghp-taskChevron { position: static; transform: none; }
 .ghp-taskChevron svg { width: 9px; height: 9px; }
-.ghp-taskChevron[data-open='true'] { transform: rotate(180deg); }
+.ghp-taskChevronSlot .ghp-taskChevron[data-open='true'] { transform: rotate(180deg); }
 .ghp-taskBackdrop { position: fixed; inset: 0; z-index: 70; background: transparent; }
 .ghp-taskMenu { box-sizing: border-box; position: fixed; z-index: 80; display: flex; flex-direction: column; gap: 1px; width: min(272px, calc(100vw - 20px)); padding: 5px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 10px; background: var(--dsw-alias-bg-layer-1); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.20); }
 .ghp-taskSubMenu { box-sizing: border-box; position: fixed; z-index: 85; display: flex; flex-direction: column; width: min(260px, calc(100vw - 20px)); max-height: min(360px, calc(100vh - 24px)); padding: 5px; overflow: hidden; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 10px; background: var(--dsw-alias-bg-layer-1); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.20); }
@@ -572,6 +575,7 @@ window.__ModuleLoader__.load({
           const menuRef = React.useRef(null)
           const repoRowRef = React.useRef(null)
           const branchRowRef = React.useRef(null)
+          const submenuTimer = React.useRef(null)
 
           const effective = target ?? fallback
           const repoFull = effective !== null && typeof effective?.owner === 'string' && typeof effective?.repo === 'string'
@@ -650,6 +654,10 @@ window.__ModuleLoader__.load({
             void refresh()
             return () => { cancelled = true }
           }, [sessionId])
+
+          React.useEffect(() => () => {
+            if (submenuTimer.current !== null) window.clearTimeout(submenuTimer.current)
+          }, [])
 
           React.useEffect(() => {
             if (!menuOpen) return undefined
@@ -738,7 +746,7 @@ window.__ModuleLoader__.load({
             const menuRect = menuRef.current?.getBoundingClientRect?.()
             const rowRect = (kind === 'repos' ? repoRowRef.current : branchRowRef.current)?.getBoundingClientRect?.()
             if (menuRect === undefined || menuRect === null || rowRect === undefined || rowRect === null) {
-              setSubmenu((open) => (open === kind ? '' : kind))
+              setSubmenu(kind)
               return
             }
             const viewportWidth = typeof window?.innerWidth === 'number' ? window.innerWidth : 360
@@ -747,7 +755,17 @@ window.__ModuleLoader__.load({
             let left = menuRect.right + 6
             if (left + width > viewportWidth - 8) left = Math.max(8, menuRect.left - width - 6)
             setSubmenuPoint({ left, top: Math.max(8, Math.min(rowRect.top, viewportHeight - 320)) })
-            setSubmenu((open) => (open === kind ? '' : kind))
+            setSubmenu(kind)
+          }
+          const cancelSubmenuClose = () => {
+            if (submenuTimer.current !== null) {
+              window.clearTimeout(submenuTimer.current)
+              submenuTimer.current = null
+            }
+          }
+          const closeSubmenuSoon = () => {
+            cancelSubmenuClose()
+            submenuTimer.current = window.setTimeout(() => { setSubmenu('') }, 180)
           }
           const menuRow = (kind, rowRef, icon, label, value, disabled) => h('button', {
             ref: rowRef,
@@ -758,6 +776,7 @@ window.__ModuleLoader__.load({
             'aria-expanded': submenu === kind,
             'data-open': submenu === kind ? 'true' : undefined,
             disabled,
+            onMouseEnter: () => { if (!disabled) { cancelSubmenuClose(); openSubmenu(kind) } },
             onClick: () => { if (!disabled) openSubmenu(kind) },
           },
             h('span', { className: 'ghp-taskMenuRowIcon' }, icon),
@@ -826,7 +845,9 @@ window.__ModuleLoader__.load({
               onClick: toggleMenu,
             },
               octocatIcon(),
-              h('span', { className: 'ghp-taskChevron', 'data-open': menuOpen ? 'true' : undefined }, downChevronIcon()),
+              h('span', { className: 'ghp-taskChevronSlot' },
+                h('span', { className: 'ghp-taskChevron', 'data-open': menuOpen ? 'true' : undefined }, downChevronIcon()),
+              ),
             ),
             menuOpen
               ? h('div', { className: 'ghp-taskBackdrop', 'aria-hidden': true, onClick: () => { setMenuOpen(false); setSubmenu('') } })
@@ -838,6 +859,7 @@ window.__ModuleLoader__.load({
                   role: 'menu',
                   'aria-label': menuTitle,
                   style: { left: menuPoint.left, bottom: menuPoint.bottom },
+                  onMouseLeave: closeSubmenuSoon,
                 },
                   menuRow('repos', repoRowRef, repoIcon(), t('repoRowLabel'), repoFull === '' ? t('chooseRepo') : repoFull, false),
                   menuRow('branches', branchRowRef, branchIcon(), t('branchRowLabel'), branch === '' ? t('chooseBranch') : branch, repoFull === ''),
@@ -850,6 +872,8 @@ window.__ModuleLoader__.load({
                   role: 'menu',
                   'aria-label': t('chooseRepo'),
                   style: { left: submenuPoint.left, top: submenuPoint.top },
+                  onMouseEnter: cancelSubmenuClose,
+                  onMouseLeave: closeSubmenuSoon,
                 }, reposPanel)
               : null,
             menuOpen && submenu === 'branches'
@@ -858,6 +882,8 @@ window.__ModuleLoader__.load({
                   role: 'menu',
                   'aria-label': t('chooseBranch'),
                   style: { left: submenuPoint.left, top: submenuPoint.top },
+                  onMouseEnter: cancelSubmenuClose,
+                  onMouseLeave: closeSubmenuSoon,
                 }, branchesPanel)
               : null,
           )

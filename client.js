@@ -272,10 +272,12 @@ window.__ModuleLoader__.load({
 .ghp-menuItem { display: block; width: 100%; padding: 6px 10px; border: 0; border-radius: var(--dsw-radius-xs); background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 1.5; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .ghp-menuItem:hover, .ghp-menuItem:focus-visible { background: var(--dsw-alias-interactive-bg-hover); }
 .ghp-menuItem[data-selected='true'] { color: var(--dsw-alias-link); font-weight: 500; }
-.ghp-taskButton { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 28px; padding: 0; border: 0.5px solid transparent; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; }
+.ghp-taskButton { display: inline-flex; align-items: center; justify-content: center; gap: 1px; width: 30px; height: 28px; padding: 0; border: 0; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; }
 .ghp-taskButton:not(:disabled):hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
 .ghp-taskButton:disabled { opacity: 0.55; cursor: default; }
 .ghp-taskButton:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 2px; }
+.ghp-taskChevron { display: inline-flex; color: var(--dsw-alias-label-tertiary); transition: transform 0.12s ease; }
+.ghp-taskChevron[data-open='true'] { transform: rotate(180deg); }
 .ghp-taskBackdrop { position: fixed; inset: 0; z-index: 70; background: transparent; }
 .ghp-taskMenu { box-sizing: border-box; position: fixed; z-index: 80; display: flex; flex-direction: column; width: min(272px, calc(100vw - 20px)); max-height: min(420px, calc(100vh - 20px)); overflow: hidden; padding: 6px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22); }
 .ghp-taskMenuHead { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 2px 6px; }
@@ -453,6 +455,11 @@ window.__ModuleLoader__.load({
     /** @returns {import('react').ReactElement} right chevron icon. */
     function chevronIcon() {
       return menuIcon('m6.22 3.22 4.56 4.56a.75.75 0 0 1 0 1.06l-4.56 4.56a.749.749 0 1 1-1.06-1.06L8.69 8 5.16 4.47a.749.749 0 1 1 1.06-1.06Z')
+    }
+
+    /** @returns {import('react').ReactElement} down chevron icon. */
+    function downChevronIcon() {
+      return menuIcon('M3.22 5.72a.75.75 0 0 1 1.06 0L8 9.44l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L3.22 6.78a.75.75 0 0 1 0-1.06Z')
     }
 
     /** @returns {import('react').ReactElement} check icon. */
@@ -844,7 +851,10 @@ window.__ModuleLoader__.load({
                   ? t('chooseRepo')
                   : `${repoFull}${branch === '' ? '' : ` · ${branch}`}`,
               onClick: toggleMenu,
-            }, octocatIcon()),
+            },
+              octocatIcon(),
+              h('span', { className: 'ghp-taskChevron', 'data-open': menuOpen ? 'true' : undefined }, downChevronIcon()),
+            ),
             menuOpen
               ? h('div', { className: 'ghp-taskBackdrop', 'aria-hidden': true, onClick: () => { setMenuOpen(false) } })
               : null,
@@ -894,6 +904,7 @@ window.__ModuleLoader__.load({
           const [searchQuery, setSearchQuery] = React.useState('')
           const [searchResult, setSearchResult] = React.useState(null)
           const fileInput = React.useRef(null)
+          const tokenInputRef = React.useRef(null)
           const previewRef = React.useRef(null)
           const tabRefs = React.useRef({})
           const inFlight = React.useRef(0)
@@ -1270,11 +1281,20 @@ window.__ModuleLoader__.load({
             : ''
           const tokenRevealable = form.token !== '' || (status?.tokenLength ?? 0) > 0
 
+          const hideToken = () => {
+            setTokenVisible(false)
+            if (typeof window?.requestAnimationFrame === 'function') {
+              window.requestAnimationFrame(() => {
+                tokenInputRef.current?.setSelectionRange?.(0, 0)
+              })
+            }
+          }
+
           const toggleToken = () => {
             if (busy) return
             if (form.token === '' && (status?.tokenLength ?? 0) > 0) {
               if (tokenVisible) {
-                setTokenVisible(false)
+                hideToken()
                 return
               }
               void run(async () => {
@@ -1285,7 +1305,8 @@ window.__ModuleLoader__.load({
               }, 'bind')
               return
             }
-            setTokenVisible((visible) => !visible)
+            if (tokenVisible) hideToken()
+            else setTokenVisible(true)
           }
 
           const bindingCard = h('div', { className: 'ghp-card' },
@@ -1298,14 +1319,17 @@ window.__ModuleLoader__.load({
                   h('div', { className: 'ghp-secret' },
                     h('input', {
                       id: 'ghp-token',
+                      ref: tokenInputRef,
                       className: 'ghp-input ghp-secretInput' + (tokenVisible || form.token === '' ? '' : ' ghp-secretHidden'),
-                      type: 'text',
+                      type: tokenVisible ? 'text' : 'password',
                       autoComplete: 'new-password',
                       spellCheck: false,
                       placeholder: storedTokenMask ? '' : (status?.tokenConfigured === true ? t('keepTokenPlaceholder') : t('tokenPlaceholder')),
                       value: form.token,
                       disabled: busy,
                       onChange: (event) => { setForm((current) => ({ ...current, token: event.target.value })) },
+                      onCopy: (event) => { if (!tokenVisible) event.preventDefault() },
+                      onCut: (event) => { if (!tokenVisible) event.preventDefault() },
                     }),
                     tokenMask !== ''
                       ? h('span', { className: 'ghp-secretMask', 'aria-hidden': true }, tokenMask)

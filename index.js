@@ -626,7 +626,7 @@ export function apply(ctx, rawConfig) {
       owner = stored.owner
       repo = stored.repo
       branch = typeof stored.branch === 'string' ? stored.branch : ''
-    } else if (binding.repo !== undefined) {
+    } else if (!hasSession && binding.repo !== undefined) {
       owner = binding.owner ?? ''
       repo = binding.repo
       defaultBranch = binding.defaultBranch ?? binding.branch ?? ''

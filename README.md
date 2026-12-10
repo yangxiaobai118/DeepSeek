@@ -74,6 +74,10 @@ it also accepts explicit `repo`/`branch` values, and `action: "session"` reads o
 changes the current task target. If no target is chosen yet, the tool asks for
 the repository, and the first write asks for a branch.
 
+A new session starts without a repository target. It never inherits another
+session's target or the account binding's legacy default repository; choose a
+repository in the Octocat menu (or let the agent ask) before GitHub work.
+
 The Settings page binds only the account and has no repository or file browser.
 Choose the task repository and branch with the Octocat button, then use the
 `github` agent tool for `list_repos`, `list_files`, `download`, `upload`, and
@@ -139,7 +143,7 @@ The plugin's Host-side actions load when DSH starts; after replacing the package
 - The upload body is bounded (12 MiB of JSON on the local route), so a single
   upload stays well below GitHub's own 100 MB content limit.
 - Code search uses GitHub's legacy code search endpoint and only searches the
-  current task/default repository when the query has no `repo:` qualifier.
+  current task repository when the query has no `repo:` qualifier.
 - The browser route is served only where a Web carrier and the Connection trust
   fence are mounted; a headless profile still gets the agent tool.
 - The token is stored locally in the profile's credential store. Turning the
@@ -230,6 +234,9 @@ dsh plugin --profile <profile> add "/绝对路径/<tarball>.tgz"
 `repo`/`branch`，或用 `action: "session"` 读取/切换当前任务目标。尚未选择目标时，
 工具会先询问仓库；第一次写入会再询问分支。
 
+新会话不带有任何仓库目标，也不会继承其他会话的目标或账户绑定里的历史默认仓库；
+请先在 Octocat 菜单选择仓库（或让智能体询问）。
+
 设置页只绑定账户，不再显示仓库或文件浏览器。用 Octocat 按钮选择当前任务的仓库和
 分支，然后通过 `github` 智能体工具执行 `list_repos`、`list_files`、`download`、
 `upload` 和 `search`。
@@ -289,7 +296,7 @@ git 和绑定的令牌；`create_branch`/`commit_files` 使用 GitHub API。
 - 上传请求体有上限（本地路由为 12 MiB JSON），因此单次上传仍远低于 GitHub 自身的
   100 MB 内容上限。
 - 代码搜索使用 GitHub 的旧版代码搜索端点；查询中没有 `repo:` 限定符时，只搜索当前
-  任务或默认仓库。
+  任务仓库。
 - 浏览器路由仅在挂载 Web 载体与 Connection 信任栅栏时提供；无头（headless）profile
   仍可使用智能体工具。
 - 令牌保存在本 profile 的本地凭据库中。关闭插件不会删除它；请使用 **断开连接** 移除。

@@ -561,7 +561,6 @@ window.__ModuleLoader__.load({
           const [bound, setBound] = React.useState(false)
           const [repositories, setRepositories] = React.useState([])
           const [target, setTarget] = React.useState(null)
-          const [fallback, setFallback] = React.useState(null)
           const [branches, setBranches] = React.useState([])
           const [busy, setBusy] = React.useState(false)
           const [error, setError] = React.useState('')
@@ -577,7 +576,7 @@ window.__ModuleLoader__.load({
           const branchRowRef = React.useRef(null)
           const submenuTimer = React.useRef(null)
 
-          const effective = target ?? fallback
+          const effective = target
           const repoFull = effective !== null && typeof effective?.owner === 'string' && typeof effective?.repo === 'string'
             ? `${effective.owner}/${effective.repo}`
             : ''
@@ -620,27 +619,19 @@ window.__ModuleLoader__.load({
                 ])
                 if (cancelled) return
                 const repos = Array.isArray(reposView?.repos) ? reposView.repos : []
-                const nextFallback = typeof statusView.repo === 'string' && statusView.repo !== ''
-                  ? { owner: statusView.owner, repo: statusView.repo, branch: statusView.branch ?? '' }
-                  : null
                 const nextTarget = targetView?.target ?? null
                 setRepositories(repos)
-                setFallback(nextFallback)
                 setTarget(nextTarget)
                 setLogin(typeof statusView.login === 'string' ? statusView.login : '')
-                const current = nextTarget ?? nextFallback
-                if (current !== null) {
-                  const nextRepo = `${current.owner}/${current.repo}`
+                if (nextTarget !== null) {
+                  const nextRepo = `${nextTarget.owner}/${nextTarget.repo}`
                   try {
-                    const names = await loadBranches(nextRepo)
-                    if (current.branch === '' && names.length > 0) {
-                      const meta = repos.find((entry) => entry.fullName === nextRepo)
-                      const defaultName = meta?.defaultBranch || names[0]
-                      if (nextTarget === null) setFallback({ ...current, branch: defaultName })
-                    }
+                    await loadBranches(nextRepo)
                   } catch {
                     if (!cancelled) setBranches([])
                   }
+                } else {
+                  setBranches([])
                 }
                 setBound(true)
                 setReady(true)
